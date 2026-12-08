@@ -20,8 +20,10 @@ export const studioTheme = buildLegacyTheme({
   "--font-family-base": FONT,
   "--black": VIOLET,
   "--white": WHITE,
-  "--gray-base": GREY,
-  "--gray": GREY,
+  /*
+   * Leave the grey scale at Sanity's own. A mid grey as `--gray-base` rebuilds
+   * the legacy tones from that wash, so borders and secondary text go pale.
+   */
   "--component-bg": WHITE,
   "--component-text-color": VIOLET,
   "--brand-primary": VIOLET_SOFT,
@@ -56,12 +58,23 @@ const FONT_FACES = [400, 500, 600, 700]
   )
   .join("");
 
+/*
+ * The Portable Text column is capped at the small container (640px) even in
+ * the fullscreen editor, and body copy takes the grey text token instead of
+ * the same dark foreground as the headings. Both are scoped to the editor.
+ */
+const EDITOR_CSS = `
+html [data-ui="Card"] [data-pt-editor] > [data-pt-block],
+html [data-ui="Card"] [data-pt-editor] > [data-pt-block="container"]{max-width:1100px}
+html [data-pt-editor] [data-testid^="text-style--"]{color:var(--card-fg-color)}
+`;
+
 /** The Studio's own layout, with the site's text face made available to it. */
 export function StudioLayout(props: LayoutProps) {
   return createElement(
     Fragment,
     null,
-    createElement("style", null, FONT_FACES),
+    createElement("style", null, FONT_FACES + EDITOR_CSS),
     props.renderDefault(props),
   );
 }

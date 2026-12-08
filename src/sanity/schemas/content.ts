@@ -109,7 +109,6 @@ const sections = [
   sectionRichText,
   sectionMedia,
   referencesSection("sectionPricing", "Ceníky", "ticketList"),
-  referencesSection("sectionVenues", "Prostory", "venue"),
   sectionGallery,
   referencesSection("sectionDocuments", "Dokumenty ke stažení", "fileDocument"),
   referencesSection("sectionContact", "Kontaktní osoby", "person"),
@@ -156,6 +155,8 @@ export const page = defineType({
       title: "Sekce",
       type: "array",
       of: sections.map((section) => defineArrayMember({ type: section.name })),
+      /* A text section is a long document; the default dialog is 640px wide. */
+      options: { modal: { type: "dialog", width: "auto" } },
     }),
     defineField({ name: "seo", title: "SEO", type: "seo" }),
   ],
@@ -261,14 +262,6 @@ export const post = defineType({
       hidden: ({ document }) => document?.kind !== "event",
     }),
     defineField({
-      name: "eventVenue",
-      title: "Místo (prostor zámku)",
-      type: "reference",
-      to: [{ type: "venue" }],
-      group: "event",
-      hidden: ({ document }) => document?.kind !== "event",
-    }),
-    defineField({
       name: "eventPlace",
       title: "Místo slovy",
       type: "string",
@@ -371,53 +364,6 @@ export const fileDocument = defineType({
   preview: { select: { title: "title.cs", subtitle: "year" } },
 });
 
-export const project = defineType({
-  name: "project",
-  title: "Dotovaný projekt",
-  type: "document",
-  fields: [
-    localized("title", "Název projektu", "localizedString", { required: "cs" }),
-    defineField({ name: "applicant", title: "Žadatel", type: "string" }),
-    defineField({
-      name: "registrationNumber",
-      title: "Registrační číslo",
-      type: "string",
-    }),
-    defineField({
-      name: "programme",
-      title: "Dotační program",
-      type: "string",
-    }),
-    defineField({
-      name: "totalCost",
-      title: "Výdaje celkem (Kč)",
-      type: "number",
-    }),
-    defineField({
-      name: "eligibleCost",
-      title: "Způsobilé výdaje (Kč)",
-      type: "number",
-    }),
-    defineField({
-      name: "supportRate",
-      title: "Míra podpory (%)",
-      type: "number",
-    }),
-    localized("activities", "Klíčové aktivity", "localizedText", {
-      required: "cs",
-    }),
-    defineField({
-      name: "logos",
-      title: "Loga",
-      type: "array",
-      of: [defineArrayMember({ type: "imageWithAlt" })],
-    }),
-    orderField,
-  ],
-  orderings: byOrder,
-  preview: { select: { title: "title.cs", subtitle: "programme" } },
-});
-
 export const person = defineType({
   name: "person",
   title: "Kontaktní osoba",
@@ -518,27 +464,12 @@ export const mediaMention = defineType({
   preview: { select: { title: "title", subtitle: "outlet" } },
 });
 
-export const faq = defineType({
-  name: "faq",
-  title: "Častá otázka",
-  type: "document",
-  orderings: byOrder,
-  fields: [
-    localized("question", "Otázka", "localizedString"),
-    localized("answer", "Odpověď", "localizedText"),
-    orderField,
-  ],
-  preview: { select: { title: "question.cs" } },
-});
-
 export const contentTypes = [
   ...sections,
   page,
   post,
   fileDocument,
-  project,
   person,
   partner,
   mediaMention,
-  faq,
 ];
