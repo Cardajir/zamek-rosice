@@ -1,0 +1,60 @@
+---
+import { DEFAULT_LANG } from "@/consts.ts";
+import { ui } from "@/i18n/ui.ts";
+
+/*
+ * A way out of a preview opened in its own tab. Inside the Studio the
+ * Presentation tool has its own control, and this one would sit on top of
+ * the page it is framing, so it stays hidden until the page is the top window.
+ */
+const back = `${Astro.url.pathname}${Astro.url.search}`;
+const href = `/api/preview/disable?redirect=${encodeURIComponent(back)}`;
+const label = ui(Astro.locals.lang ?? DEFAULT_LANG).exitPreview;
+---
+
+{Astro.locals.preview && (
+  <>
+    <a class="preview-exit_wrap" href={href} hidden>
+      {label}
+    </a>
+    <script is:inline>
+      (function () {
+        var link = document.querySelector(".preview-exit_wrap");
+        if (link && window.self === window.top) link.hidden = false;
+      })();
+    </script>
+  </>
+)}
+
+<style is:global>
+  @layer components {
+    /*
+     * Fixed colours, not the page theme: the control has to stay readable on
+     * a light page, a dark one and a red one, and it is only there for an
+     * editor.
+     */
+    .preview-exit_wrap {
+      position: fixed;
+      z-index: 200;
+      inset-inline-end: 1rem;
+      inset-block-end: 1rem;
+      padding: 0.35rem 0.7rem;
+      border: 0.0625rem solid #c20022;
+      border-radius: 999px;
+      background: #fff;
+      color: #c20022;
+      font-family: var(--font-manrope), sans-serif;
+      font-size: 0.75rem;
+      font-weight: 600;
+      line-height: 1.2;
+      letter-spacing: 0.01em;
+      text-decoration: none;
+      box-shadow: 0 0.25rem 1rem rgb(0 0 0 / 12%);
+
+      &:hover {
+        background: #c20022;
+        color: #fff;
+      }
+    }
+  }
+</style>

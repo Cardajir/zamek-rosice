@@ -9,6 +9,7 @@ import { DEFAULT_LANG, LANG_NAMES, SITE_NAME, type Lang } from "@/consts.ts";
 import { routePath } from "@/i18n/routes.ts";
 import { ui } from "@/i18n/ui.ts";
 import type { Shell } from "@/sanity/queries.ts";
+import { stegaAttr } from "@/sanity/stega.ts";
 
 interface Props {
   /** Set to `false` to omit the component. */
@@ -38,17 +39,17 @@ const holdsCurrent = (items: { href: string }[]) =>
   });
 
 const SOCIAL_ICONS = { facebook, instagram } as const;
-const socials = shell.socials.flatMap(({ network, url }) =>
-  network in SOCIAL_ICONS
-    ? [
-        {
-          url,
-          name: network.charAt(0).toUpperCase() + network.slice(1),
-          icon: SOCIAL_ICONS[network as keyof typeof SOCIAL_ICONS],
-        },
-      ]
-    : [],
-);
+const socials = shell.socials.flatMap(({ network, url }) => {
+  const key = stegaAttr(network);
+  if (!(key && key in SOCIAL_ICONS)) return [];
+  return [
+    {
+      url: stegaAttr(url),
+      name: key.charAt(0).toUpperCase() + key.slice(1),
+      icon: SOCIAL_ICONS[key as keyof typeof SOCIAL_ICONS],
+    },
+  ];
+});
 ---
 
 {render && (
@@ -203,7 +204,9 @@ const socials = shell.socials.flatMap(({ network, url }) =>
                             src={arrow}
                             variant="small"
                           />
-                          <span class="link-underline">{LANG_NAMES[item.lang]}</span>
+                          <span class="link-underline">
+                            {LANG_NAMES[item.lang]}
+                          </span>
                         </a>
                       </li>
                     ))}

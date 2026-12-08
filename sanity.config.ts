@@ -18,13 +18,18 @@ import { ProjectsIcon } from "@sanity/icons/Projects";
 import { TagIcon } from "@sanity/icons/Tag";
 import { UsersIcon } from "@sanity/icons/Users";
 import { structureTool } from "sanity/structure";
-import { presentationTool } from "sanity/presentation";
+import {
+  defineDocuments,
+  defineLocations,
+  presentationTool,
+} from "sanity/presentation";
 import { visionTool } from "@sanity/vision";
 import { documentInternationalization } from "@sanity/document-internationalization";
 import { apiVersion, dataset, projectId } from "./src/sanity/env";
 import { schemaTypes } from "./src/sanity/schemas";
 import { LANGUAGES } from "./src/sanity/schemas/helpers";
 import { SINGLETONS } from "./src/sanity/schemas/singletons";
+import { locations, mainDocuments } from "./src/sanity/presentation.ts";
 import { StudioIcon, StudioLayout, studioTheme } from "./src/sanity/studio";
 
 const singletons: readonly string[] = SINGLETONS;
@@ -94,6 +99,15 @@ export default defineConfig({
           enable: "/api/preview",
           disable: "/api/preview/disable",
         },
+      },
+      resolve: {
+        mainDocuments: defineDocuments(mainDocuments),
+        locations: Object.fromEntries(
+          Object.entries(locations).map(([type, resolver]) => [
+            type,
+            defineLocations(resolver),
+          ]),
+        ),
       },
     }),
     visionTool({ defaultApiVersion: apiVersion }),

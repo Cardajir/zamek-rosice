@@ -5,6 +5,7 @@ import { pagePath } from "@/i18n/pages.ts";
 import { routePath, type RouteId, ROUTES } from "@/i18n/routes.ts";
 import type { Closure, OpeningPeriod } from "@/utils/opening.ts";
 import { query } from "./client.ts";
+import { stegaAttr } from "./stega.ts";
 
 /* ------------------------------------------------------------ fragments -- */
 
@@ -145,10 +146,14 @@ export function resolveLink(
   const label = raw.label;
 
   if (raw.kind === "route" && isRoute(raw.route)) {
-    return { label, href: routePath(raw.route, lang) };
+    return { label, href: stegaAttr(routePath(raw.route, lang)) };
   }
   if (raw.kind === "external" && raw.url) {
-    return { label, href: raw.url, external: /^https?:/.test(raw.url) };
+    return {
+      label,
+      href: stegaAttr(raw.url),
+      external: /^https?:/.test(raw.url),
+    };
   }
 
   const target = raw.target;
@@ -156,21 +161,30 @@ export function resolveLink(
 
   switch (target._type) {
     case "tour":
-      return { label, href: routePath("tours", lang, target.slug) };
+      return { label, href: stegaAttr(routePath("tours", lang, target.slug)) };
     case "gallery":
-      return { label, href: routePath("gallery", lang, target.slug) };
+      return {
+        label,
+        href: stegaAttr(routePath("gallery", lang, target.slug)),
+      };
     case "post": {
       const translated = target.translated?.slug;
       return translated
-        ? { label, href: routePath("news", lang, translated) }
-        : { label, href: routePath("news", "cs", target.slug) };
+        ? { label, href: stegaAttr(routePath("news", lang, translated)) }
+        : { label, href: stegaAttr(routePath("news", "cs", target.slug)) };
     }
     case "page": {
       /* A page with no translation yet is linked in Czech rather than to a 404. */
       const translated = target.translated;
       return translated?.slug
-        ? { label, href: pagePath(translated.parent, translated.slug, lang) }
-        : { label, href: pagePath(target.parent, target.slug, "cs") };
+        ? {
+            label,
+            href: stegaAttr(pagePath(translated.parent, translated.slug, lang)),
+          }
+        : {
+            label,
+            href: stegaAttr(pagePath(target.parent, target.slug, "cs")),
+          };
     }
     default:
       return undefined;

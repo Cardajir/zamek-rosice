@@ -20,6 +20,7 @@ const cs = {
   lastEntry: "poslední prohlídka v",
   upcomingEvents: "Nadcházející události",
   skipToContent: "Přejít na obsah",
+  exitPreview: "Ukončit náhled",
   /** Above the pinned news item, followed by the year. */
   lastMinute: "Last minute sezóny",
   pastEvents: "Archív již proběhlých akcí",
@@ -192,6 +193,7 @@ const en: Dictionary = {
   lastEntry: "last tour at",
   upcomingEvents: "Upcoming events",
   skipToContent: "Skip to main content",
+  exitPreview: "Exit preview",
   /** Above the pinned news item, followed by the year. */
   lastMinute: "Last minute of the season",
   pastEvents: "Past events",
