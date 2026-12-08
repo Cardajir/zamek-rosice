@@ -4,7 +4,9 @@ import BaseHead from "@/components/utility/BaseHead.astro";
 import SkipLink from "@/components/global/SkipLink.astro";
 import Nav from "@/components/global/Nav.astro";
 import Footer from "@/components/global/Footer.astro";
+import PreviewExit from "@/components/utility/PreviewExit.astro";
 import Reveal from "@/components/utility/Reveal.astro";
+import { VisualEditing } from "@sanity/astro/visual-editing";
 import type { SeoProps } from "@/types.ts";
 import { DEFAULT_LANG, LANGS, LANG_LOCALES } from "@/consts.ts";
 import { routePath } from "@/i18n/routes.ts";
@@ -60,5 +62,11 @@ const languages = LANGS.map(
     </main>
     <Footer shell={shell} cta={footerCta} />
     <Reveal />
+    {/*
+      The overlay the Studio's Presentation tool talks to. Only a preview
+      loads it; a visitor never does.
+    */}
+    <VisualEditing enabled={Astro.locals.preview} />
+    <PreviewExit />
   </body>
 </html>

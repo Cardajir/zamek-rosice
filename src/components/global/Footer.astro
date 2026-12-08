@@ -9,6 +9,7 @@ import rosice from "@/assets/partners/rosice.svg";
 import { DEFAULT_LANG, SITE_NAME } from "@/consts.ts";
 import { ui } from "@/i18n/ui.ts";
 import type { Shell } from "@/sanity/queries.ts";
+import { stegaAttr } from "@/sanity/stega.ts";
 
 interface Props {
   /** Set to `false` to omit the component. */
@@ -42,7 +43,14 @@ const cta = showCta ? shell.cta : undefined;
  * partners for it. Sizes are the design's at 1920; a phone stacks them.
  */
 const DESIGN_LOGOS = [
-  { key: "monogram", name: "", url: "", image: monogram, width: 70, height: 67 },
+  {
+    key: "monogram",
+    name: "",
+    url: "",
+    image: monogram,
+    width: 70,
+    height: 67,
+  },
   {
     key: "objevuj",
     name: "Objevuj památky",
@@ -159,8 +167,8 @@ const ctaLines = cta?.title?.split(/(?<=[?!.])\s+/) ?? [];
                 {partner.url ? (
                   <a
                     class="footer_partner"
-                    href={partner.url}
-                    aria-label={partner.name}
+                    href={stegaAttr(partner.url)}
+                    aria-label={stegaAttr(partner.name)}
                     rel="noopener"
                   >
                     {partner.logo ? (
@@ -170,7 +178,11 @@ const ctaLines = cta?.title?.split(/(?<=[?!.])\s+/) ?? [];
                     )}
                   </a>
                 ) : partner.logo ? (
-                  <img src={partner.logo} alt={partner.name} loading="lazy" />
+                  <img
+                    src={partner.logo}
+                    alt={stegaAttr(partner.name)}
+                    loading="lazy"
+                  />
                 ) : (
                   partner.name
                 )}
@@ -181,7 +193,9 @@ const ctaLines = cta?.title?.split(/(?<=[?!.])\s+/) ?? [];
       </div>
       <div class="footer_bottom">
         <p class="footer_copyright">
-          <span>Copyright &copy; {year}, {SITE_NAME}.</span>{" "}
+          <span>
+            Copyright &copy; {year}, {SITE_NAME}.
+          </span>{" "}
           <span>{t.allRightsReserved}</span>
         </p>
         <p>Design by Jakub Maca, 2026</p>

@@ -5,6 +5,7 @@ import arrow from "@/assets/icons/arrow-full.svg";
 import { DEFAULT_LANG } from "@/consts.ts";
 import { ui } from "@/i18n/ui.ts";
 import type { Image } from "@/sanity/queries.ts";
+import { stegaAttr } from "@/sanity/stega.ts";
 import { scaled, sized } from "@/utils/image.ts";
 
 interface Props {
@@ -42,7 +43,9 @@ const credits = [
 const items = photos.map((photo, index) => ({
   photo,
   /* A photograph with no description is still a link that says what it does. */
-  name: photo.alt || photo.caption || `${t.enlargePhoto} ${index + 1}`,
+  name: stegaAttr(
+    photo.alt || photo.caption || `${t.enlargePhoto} ${index + 1}`,
+  ),
   size: scaled(photo, 1200),
 }));
 
@@ -65,7 +68,7 @@ const filler = (items.length - 1) % 2 === 1;
               aria-label={`${t.enlargePhoto}: ${name}`}
               data-gallery-open={index}
               data-srcset={srcset(photo, FULL_WIDTHS)}
-              data-alt={photo.alt ?? photo.caption ?? ""}
+              data-alt={stegaAttr(photo.alt ?? photo.caption ?? "")}
               data-note={photo.caption ?? ""}
             >
               <img
@@ -79,7 +82,7 @@ const filler = (items.length - 1) % 2 === 1;
                 }
                 width={size.width}
                 height={size.height}
-                alt={photo.alt ?? photo.caption ?? ""}
+                alt={stegaAttr(photo.alt ?? photo.caption ?? "")}
                 loading="lazy"
                 decoding="async"
               />

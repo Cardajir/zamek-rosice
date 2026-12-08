@@ -5,6 +5,7 @@ import arrow from "@/assets/icons/arrow-full.svg";
 import close from "@/assets/icons/close.svg";
 import play from "@/assets/icons/play.svg";
 import pause from "@/assets/icons/pause.svg";
+import { stegaAttr } from "@/sanity/stega.ts";
 import { slotContent } from "@/utils/slots.ts";
 
 type Emphasis = "primary" | "secondary";
@@ -103,13 +104,14 @@ const {
   href,
   type = "button",
   class: className,
+  "aria-label": passedLabel,
   ...rest
 } = Astro.props as AllProps;
 
 const isLink = element === "link";
 const Tag = isLink ? "a" : "button";
 const tagAttrs = isLink
-  ? { href: href || "#" }
+  ? { href: stegaAttr(href) || "#" }
   : { type: type === "submit" ? undefined : type };
 
 const marks = { play, close, arrow };
@@ -122,6 +124,13 @@ const named = {
   close: "Close",
   arrow: direction === "back" ? "Previous" : "Next",
 };
+/* A name read by a browser, never the words on the button, which stay marked. */
+const accessible =
+  typeof passedLabel === "string"
+    ? passedLabel
+    : isWritten
+      ? undefined
+      : (label ?? named[variant]);
 ---
 
 {render && (isWritten ? content : true) && (
@@ -135,10 +144,10 @@ const named = {
         "back",
       className,
     ]}
-    aria-label={isWritten ? undefined : (label ?? named[variant])}
     aria-pressed={variant === "play" ? pressed : undefined}
     {...tagAttrs}
     {...rest}
+    aria-label={accessible ? stegaAttr(accessible) : undefined}
   >
     {variant === "link" && (
       <span class="button_marks">

@@ -1,5 +1,6 @@
 ---
 import type { HTMLAttributes } from "astro/types";
+import { stegaAttr } from "@/sanity/stega.ts";
 import { sized } from "@/utils/image.ts";
 
 interface Props extends Omit<HTMLAttributes<"img">, "src" | "alt"> {
@@ -99,7 +100,7 @@ const height = ratio
       sizes={sizes}
       width={image.width ? limit : undefined}
       height={height}
-      alt={image.alt ?? ""}
+      alt={stegaAttr(image.alt) ?? ""}
       loading={loading}
       fetchpriority={fetchPriority === "auto" ? undefined : fetchPriority}
       decoding="async"
@@ -117,7 +118,7 @@ const height = ratio
     sizes={sizes}
     width={image.width ? limit : undefined}
     height={height}
-    alt={image.alt ?? ""}
+    alt={stegaAttr(image.alt) ?? ""}
     loading={loading}
     fetchpriority={fetchPriority === "auto" ? undefined : fetchPriority}
     decoding="async"

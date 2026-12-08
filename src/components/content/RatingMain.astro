@@ -1,5 +1,6 @@
 ---
 import putto from "@/assets/ornaments/ornament-7.svg";
+import { stegaAttr } from "@/sanity/stega.ts";
 import { DEFAULT_LANG } from "@/consts.ts";
 import { ui } from "@/i18n/ui.ts";
 
@@ -43,7 +44,11 @@ const formatted = value === undefined ? undefined : value.toFixed(1);
     {label && <p class="rating_label text-style-large">{label}</p>}
     {source &&
       (href ? (
-        <a class="rating_source text-style-small" href={href} rel="noopener">
+        <a
+          class="rating_source text-style-small"
+          href={stegaAttr(href)}
+          rel="noopener"
+        >
           {source}
         </a>
       ) : (
