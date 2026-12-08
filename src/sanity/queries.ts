@@ -34,6 +34,8 @@ export const SEO = `{
  * A link as stored, with what is needed to turn its target into an address.
  * Pages and news have one document per language: the reference points at the
  * Czech one and the translation is looked up through the plugin's metadata.
+ * v6 stores that language on `language` (the `_key` is random); older metadata
+ * stored it on `_key`. Match either, as the plugin's upgrade notes describe.
  *
  * `reference->` under the drafts perspective can come back empty when the
  * target has no draft of its own. Take a draft only when it actually has an
@@ -62,7 +64,7 @@ const LINK = `{
             ^._id
           ))
         )
-      ][0].translations[_key == $lang][0].value->{
+      ][0].translations[language == $lang || _key == $lang][0].value->{
         "slug": slug.current,
         parent
       }
@@ -460,7 +462,7 @@ const PAGE = `*[_type == "page" && language == $lang && slug.current == $slug
   title, perex, parent, "slug": slug.current,
   "seo": seo${SEO},
   "translations": *[_type == "translation.metadata" && references(^._id)][0]
-    .translations[]{ "lang": _key, "slug": value->slug.current, "parent": value->parent }
+    .translations[]{ "lang": coalesce(language, _key), "slug": value->slug.current, "parent": value->parent }
 }`;
 
 /** A page-builder page by where it sits and its slug, or `undefined`. */
@@ -577,7 +579,7 @@ const POST_DETAIL = `*[_type == "post" && language == $lang && slug.current == $
   "body": body${BODY},
   "seo": seo${SEO},
   "translations": *[_type == "translation.metadata" && references(^._id)][0]
-    .translations[]{ "lang": _key, "slug": value->slug.current }
+    .translations[]{ "lang": coalesce(language, _key), "slug": value->slug.current }
 }`;
 
 /** One news item or event by its slug, or `undefined`. */
@@ -713,13 +715,13 @@ const SITEMAP = `{
     "lang": language, "slug": slug.current, "updatedAt": _updatedAt,
     "noindex": seo.noindex == true,
     "translations": *[_type == "translation.metadata" && references(^._id)][0]
-      .translations[]{ "lang": _key, "slug": value->slug.current }
+      .translations[]{ "lang": coalesce(language, _key), "slug": value->slug.current }
   },
   "pages": *[_type == "page" && defined(slug.current)]{
     "lang": language, "slug": slug.current, parent, "updatedAt": _updatedAt,
     "noindex": seo.noindex == true,
     "translations": *[_type == "translation.metadata" && references(^._id)][0]
-      .translations[]{ "lang": _key, "slug": value->slug.current, "parent": value->parent }
+      .translations[]{ "lang": coalesce(language, _key), "slug": value->slug.current, "parent": value->parent }
   },
   "hiddenRoutes": *[_id == "siteSettings"][0].routeSeo[seo.noindex == true].route
 }`;

@@ -133,6 +133,33 @@ function literals(source: string): string[] {
   return found;
 }
 
+/** A translation lookup that still treats `_key` as the language id. */
+const LEGACY_TRANSLATION = /translations\s*\[\s*_key\s*==|"lang"\s*:\s*_key\b/;
+
+test("translation lookups match language, and the legacy key", () => {
+  const hits: string[] = [];
+  for (const file of files(src)) {
+    for (const literal of literals(readFileSync(file, "utf8"))) {
+      if (GROQ.test(literal) && LEGACY_TRANSLATION.test(literal)) {
+        hits.push(relative(src, file));
+        break;
+      }
+    }
+  }
+  assert.deepEqual(hits, []);
+
+  const queries = literals(
+    readFileSync(new URL("./queries.ts", import.meta.url), "utf8"),
+  )
+    .filter((literal) => GROQ.test(literal))
+    .join("\n");
+  assert.match(
+    queries,
+    /translations\[language == \$lang \|\| _key == \$lang\]/,
+  );
+  assert.equal(queries.match(/"lang": coalesce\(language, _key\)/g)?.length, 4);
+});
+
 test("exported GROQ query strings contain no block comment", () => {
   const hits: string[] = [];
   for (const file of files(src)) {
