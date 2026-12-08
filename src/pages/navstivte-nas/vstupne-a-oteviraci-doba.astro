@@ -17,6 +17,7 @@ import {
 } from "@/sanity/page-queries.ts";
 import { shellFor } from "@/sanity/queries.ts";
 import { stegaKey } from "@/sanity/stega.ts";
+import { applySeo } from "@/utils/seo.ts";
 import { hoursTable } from "@/utils/hours.ts";
 import { pragueNow } from "@/utils/opening.ts";
 import { anchor } from "@/utils/slug.ts";
@@ -98,8 +99,10 @@ const hours = hoursTable(admission.periods, admission.subjects, {
 ---
 
 <Layout
-  title={t.admissionTitle}
-  description={t.metaAdmission}
+  {...applySeo(shell.routeSeo.admission, {
+    title: t.admissionTitle,
+    description: t.metaAdmission,
+  })}
   alternates={alternates("admission")}
 >
   <!-- Photograph and title -->

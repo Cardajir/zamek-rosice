@@ -7,13 +7,17 @@ import { DEFAULT_LANG, LANG_LOCALES } from "@/consts.ts";
 import { alternates } from "@/i18n/routes.ts";
 import { ui } from "@/i18n/ui.ts";
 import { getMedia, type MediaMention } from "@/sanity/page-queries.ts";
+import { shellFor } from "@/sanity/queries.ts";
 import { stegaKey } from "@/sanity/stega.ts";
-import { fillIn, listOf } from "@/utils/seo.ts";
+import { applySeo, fillIn, listOf } from "@/utils/seo.ts";
 
 const lang = Astro.locals.lang ?? DEFAULT_LANG;
 const t = ui(lang);
 
-const mentions = await getMedia();
+const [mentions, shell] = await Promise.all([
+  getMedia(),
+  shellFor(Astro.locals),
+]);
 
 const kinds: Record<NonNullable<MediaMention["kind"]>, string> = {
   video: t.mediaVideo,
@@ -37,14 +41,24 @@ const about = ({ outlet, date, url }: MediaMention) =>
 ---
 
 <Layout
-  title={t.mediaTitle}
-  description={fillIn(t.metaMedia, {
-    list: listOf(
-      mentions.map(
-        ({ outlet, url }) =>
-          outlet ?? new URL(url).hostname.replace(/^www\./, ""),
+  {...applySeo(shell.routeSeo.media, {
+    title: t.mediaTitle,
+    description: fillIn(t.metaMedia, {
+      list: listOf(
+        mentions.map(
+          ({ outlet, url }) =>
+            outlet ?? new URL(url).hostname.replace(/^www\./, ""),
+        ),
       ),
-    ),
+    }),
+    values: {
+      list: listOf(
+        mentions.map(
+          ({ outlet, url }) =>
+            outlet ?? new URL(url).hostname.replace(/^www\./, ""),
+        ),
+      ),
+    },
   })}
   alternates={alternates("media")}
 >

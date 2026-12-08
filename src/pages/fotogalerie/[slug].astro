@@ -12,7 +12,7 @@ import { ui } from "@/i18n/ui.ts";
 import { getAlbum, getAlbums } from "@/sanity/page-queries.ts";
 import { stegaKey } from "@/sanity/stega.ts";
 import { EVENTS, galleryNav } from "@/utils/gallery.ts";
-import { fillIn, sanitySocialImage } from "@/utils/seo.ts";
+import { applySeo, fillIn, sanitySocialImage } from "@/utils/seo.ts";
 import { parseVideo, youtubeThumbnail } from "@/utils/video.ts";
 
 const lang = Astro.locals.lang ?? DEFAULT_LANG;
@@ -44,14 +44,16 @@ const image =
   (still ? { src: still, width: 480, height: 360 } : undefined);
 
 const events = routePath("galleryEvents", lang);
+const values = { album: album.title };
 ---
 
 <Layout
-  title={`${album.title} – ${t.galleryTitle}`}
-  description={fillIn(isEvent ? t.metaEventAlbum : t.metaAlbum, {
-    album: album.title,
+  {...applySeo(album.seo, {
+    title: `${album.title} – ${t.galleryTitle}`,
+    description: fillIn(isEvent ? t.metaEventAlbum : t.metaAlbum, values),
+    image,
+    values,
   })}
-  image={image}
   pageType="ImageGallery"
   alternates={alternates("gallery", album.slugs)}
   breadcrumbs={[

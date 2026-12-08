@@ -133,7 +133,8 @@ export const seo = defineType({
       name: "metaTitle",
       title: "Titulek",
       type: "localizedString",
-      description: "Když zůstane prázdný, použije se název.",
+      description:
+        "Když zůstane prázdný, použije se název stránky. Za titulek se připojí název webu, pokud se obojí vejde do výsledku vyhledávání. U úvodní stránky a u výchozího titulku v nastavení webu se použije celý, bez připojení.",
     }),
     defineField({
       name: "metaDescription",

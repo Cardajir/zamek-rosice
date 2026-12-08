@@ -80,5 +80,6 @@ export function fallbackShell(
       title: ui(lang).contactCta,
       link: { label: ui(lang).goToContact, href: routePath("contact", lang) },
     },
+    routeSeo: {},
   };
 }

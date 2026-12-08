@@ -5,6 +5,11 @@ import type { Node, PageType, SocialImage } from "./utils/seo.ts";
 export interface SeoProps {
   /** Page title. The site name is appended while the two fit a search result. */
   title?: string;
+  /**
+   * Use `title` as the whole `<title>`, without appending the site name.
+   * The home page's title is already a complete sentence.
+   */
+  exactTitle?: boolean;
   /** Page and social description. Defaults to the home page's. Cut at 160 characters. */
   description?: string;
   /**

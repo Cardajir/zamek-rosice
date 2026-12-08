@@ -1,7 +1,7 @@
 ---
 import { Font } from "astro:assets";
 import StructuredData from "@/components/utility/StructuredData.astro";
-import { DEFAULT_LANG, LANGS, LANG_LOCALES, SITE_NAME } from "@/consts.ts";
+import { DEFAULT_LANG, LANGS, LANG_LOCALES, type Lang } from "@/consts.ts";
 import { STATUS_SUBJECTS } from "@/data/opening-2026.ts";
 import {
   matchRoute,
@@ -24,6 +24,7 @@ import {
   isNoindexRoute,
   meaningfulAlt,
   openingHours,
+  sanitySocialImage,
   organisationNode,
   webPageNode,
   websiteNode,
@@ -41,6 +42,7 @@ const pathname = Astro.locals.pathname ?? Astro.url.pathname;
 const {
   title,
   description: given,
+  exactTitle = false,
   type = "website",
   publishedTime,
   modifiedTime,
@@ -51,14 +53,35 @@ const {
   schema = [],
 } = Astro.props;
 
+const shell = await shellFor(Astro.locals);
+const siteName = shell.siteName?.trim() || t.siteName;
+const nameIn = (code: Lang) =>
+  shell.siteNames?.[code]?.trim() || ui(code).siteName;
+const defaultTitle = shell.defaultSeo?.title?.trim() || t.homeTitle;
+const defaultDescription = shell.defaultSeo?.description?.trim() || t.metaHome;
+const ogAlt = shell.ogImageAlt?.trim() || t.ogImageAlt;
+
+const route = matchRoute(pathname);
+const routeId = route?.id;
+/* A detail under a code route (a tour, an album, a news item) has its own SEO. */
+const routeSeo = routeId && !route.slug ? shell.routeSeo[routeId] : undefined;
+
 /* A draft seen through the Studio's preview is never for search engines. */
 const isNoindex =
-  (noindex ?? isNoindexRoute(pathname)) || Boolean(Astro.locals.preview);
+  (noindex ?? isNoindexRoute(pathname)) ||
+  Boolean(routeSeo?.noindex) ||
+  Boolean(Astro.locals.preview);
 
 const homePath = routePath("home", lang);
 const isHome = pathname === homePath;
-const pageTitle = title ? withSiteName(title, t.siteName) : t.homeTitle;
-const description = describe(given) ?? t.metaHome;
+/* The home page's title is already a full sentence, so the site name stays off it. */
+const pageTitle = exactTitle
+  ? title?.trim() || defaultTitle
+  : title
+    ? withSiteName(title, siteName)
+    : defaultTitle;
+const description =
+  describe(given) ?? describe(defaultDescription) ?? t.metaHome;
 const canonical = new URL(pathname, Astro.site).href;
 const absolute = (path: string) => new URL(path, Astro.site).href;
 const defaultAlternate = alternates.find((item) => item.lang === DEFAULT_LANG);
@@ -80,21 +103,25 @@ const PAGE_IMAGES: Record<string, string> = {
   "/o-zamku/z-historie": "/og/history.jpg",
   "/navstivte-nas/navstevni-rad": "/og/tours.jpg",
 };
-const routeId = matchRoute(pathname)?.id;
 const heroImage =
   (routeId && ROUTE_IMAGES[routeId]) ?? PAGE_IMAGES[stripLang(pathname)];
+const routeImage = sanitySocialImage(routeSeo?.image);
+const siteImage = sanitySocialImage(shell.defaultSeo?.image);
 const image: SocialImage =
   Astro.props.image ??
+  routeImage ??
   (heroImage
     ? {
         src: heroImage,
         width: SOCIAL_WIDTH,
         height: SOCIAL_HEIGHT,
-        alt: title ? `${title} – ${t.siteName}` : t.ogImageAlt,
+        alt: title ? `${title} – ${siteName}` : ogAlt,
       }
-    : { ...DEFAULT_SOCIAL_IMAGE, alt: t.ogImageAlt });
+    : siteImage
+      ? { ...siteImage, alt: meaningfulAlt(siteImage.alt) ?? ogAlt }
+      : { ...DEFAULT_SOCIAL_IMAGE, alt: ogAlt });
 const socialImage = { ...image, src: absolute(image.src) };
-const imageAlt = meaningfulAlt(image.alt) ?? title ?? t.ogImageAlt;
+const imageAlt = meaningfulAlt(image.alt) ?? title ?? ogAlt;
 
 const ogLocale = (value: string) => value.replace("-", "_");
 const otherLocales = alternates
@@ -106,7 +133,6 @@ const otherLocales = alternates
  * then this page, its breadcrumb and whatever it shows. Pages kept out of
  * search carry none.
  */
-const shell = await shellFor(Astro.locals);
 const business = businessOf(shell);
 const crumbs = isHome
   ? []
@@ -116,33 +142,34 @@ const crumbs = isHome
         name: item.name,
         url: absolute(item.path),
       })),
-      { name: title ?? t.siteName, url: canonical },
+      { name: title ?? siteName, url: canonical },
     ];
+const castleDescription = describe(defaultDescription) ?? t.metaHome;
 const nodes = isNoindex
   ? []
   : [
       organisationNode(business, {
-        brand: SITE_NAME,
+        brand: nameIn(DEFAULT_LANG),
         logo: "/apple-touch-icon.png",
       }),
       castleNode(business, {
-        name: t.siteName,
-        description: t.metaHome,
+        name: siteName,
+        description: castleDescription,
         url: absolute(homePath),
         image: absolute(DEFAULT_SOCIAL_IMAGE.src),
         hours: openingHours(shell.opening, STATUS_SUBJECTS, shell.closures),
       }),
       websiteNode({
-        name: SITE_NAME,
+        name: nameIn(DEFAULT_LANG),
         alternateName: LANGS.filter((item) => item !== DEFAULT_LANG).map(
-          (item) => ui(item).siteName,
+          nameIn,
         ),
         languages: LANGS.map((item) => LANG_LOCALES[item]),
       }),
       webPageNode({
         url: canonical,
         type: pageType,
-        name: title ?? t.homeTitle,
+        name: title?.trim() || defaultTitle,
         description,
         language: LANG_LOCALES[lang],
         image: socialImage,
@@ -198,7 +225,7 @@ const romie = { cssVariable: "--font-romie" } as unknown as {
 )}
 
 <meta property="og:type" content={type} />
-<meta property="og:site_name" content={t.siteName} />
+<meta property="og:site_name" content={siteName} />
 <meta property="og:locale" content={ogLocale(LANG_LOCALES[lang])} />
 {otherLocales.map((locale) => (
   <meta property="og:locale:alternate" content={locale} />

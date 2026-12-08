@@ -15,6 +15,7 @@ import { getPost, shellFor } from "@/sanity/queries.ts";
 import { stegaKey } from "@/sanity/stega.ts";
 import {
   DEFAULT_SOCIAL_IMAGE,
+  applySeo,
   articleNode,
   blocksToText,
   businessOf,
@@ -46,9 +47,14 @@ const date = new Intl.DateTimeFormat(LANG_LOCALES[lang], {
 });
 const isEvent = stegaKey(post.kind) === "event";
 
-/* What search and sharing show: the poster, the perex, and the item as an event or an article. */
+/* What search and sharing show: the poster's own SEO, or the perex and the poster. */
 const socialImage = sanitySocialImage(post.image);
 const description = describe(post.perex) ?? describe(blocksToText(post.body));
+const seo = applySeo(post.seo, {
+  title: post.title,
+  description,
+  image: socialImage,
+});
 const url = new URL(Astro.locals.pathname ?? Astro.url.pathname, Astro.site)
   .href;
 const shell = await shellFor(Astro.locals);
@@ -56,9 +62,9 @@ const schema =
   isEvent && post.eventStart
     ? eventNode({
         url,
-        name: post.title,
-        description,
-        image: socialImage,
+        name: seo.title ?? post.title,
+        description: seo.description,
+        image: seo.image,
         start: post.eventStart,
         end: post.eventEnd,
         status: post.eventStatus,
@@ -70,10 +76,10 @@ const schema =
       })
     : articleNode({
         url,
-        headline: post.title,
-        description,
+        headline: seo.title ?? post.title,
+        description: seo.description,
         /* An article needs a picture; the castle's front stands in for a missing one. */
-        image: socialImage ?? {
+        image: seo.image ?? {
           ...DEFAULT_SOCIAL_IMAGE,
           src: new URL(DEFAULT_SOCIAL_IMAGE.src, Astro.site).href,
         },
@@ -97,12 +103,13 @@ const facts = isEvent
 ---
 
 <Layout
-  title={post.title}
-  description={description}
+  title={seo.title}
+  description={seo.description}
   type="article"
   publishedTime={post.publishedAt}
   modifiedTime={post.updatedAt}
-  image={socialImage}
+  image={seo.image}
+  noindex={seo.noindex}
   alternates={versions}
   breadcrumbs={[{ name: t.news, path: routePath("news", lang) }]}
   schema={[schema]}

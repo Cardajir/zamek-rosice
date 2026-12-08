@@ -18,6 +18,7 @@ import { DEFAULT_LANG, LANG_LOCALES } from "@/consts.ts";
 import { alternates, routePath } from "@/i18n/routes.ts";
 import { ui } from "@/i18n/ui.ts";
 import { getHome, shellFor } from "@/sanity/queries.ts";
+import { applySeo } from "@/utils/seo.ts";
 
 const lang = Astro.locals.lang ?? DEFAULT_LANG;
 const t = ui(lang);
@@ -34,9 +35,20 @@ const fullDate = new Intl.DateTimeFormat(locale, {
   year: "numeric",
   timeZone: "UTC",
 });
+
+/* An empty field keeps the sentence the site already shows. */
+const seo = applySeo(home.seo, {});
 ---
 
-<Layout alternates={alternates("home")} data-stacki-key="k35k3zr3zntn9">
+<Layout
+  exactTitle
+  title={seo.title}
+  description={seo.description}
+  image={seo.image}
+  noindex={seo.noindex}
+  alternates={alternates("home")}
+  data-stacki-key="k35k3zr3zntn9"
+>
   <!-- Hero photograph and status bar -->
   <Section paddingTop="none" paddingBottom="small" gap="3" class="home_hero">
     {home.heroImage && (

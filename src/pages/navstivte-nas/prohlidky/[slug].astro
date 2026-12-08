@@ -9,7 +9,7 @@ import { alternates, routePath } from "@/i18n/routes.ts";
 import { ui } from "@/i18n/ui.ts";
 import { anchor } from "@/utils/slug.ts";
 import { getTour } from "@/sanity/queries.ts";
-import { sanitySocialImage } from "@/utils/seo.ts";
+import { applySeo, sanitySocialImage } from "@/utils/seo.ts";
 
 const lang = Astro.locals.lang ?? DEFAULT_LANG;
 const t = ui(lang);
@@ -45,9 +45,11 @@ const [hero, ...photos] = tour.images;
 ---
 
 <Layout
-  title={tour.title}
-  description={tour.perex}
-  image={sanitySocialImage(tour.image)}
+  {...applySeo(tour.seo, {
+    title: tour.title,
+    description: tour.perex,
+    image: sanitySocialImage(tour.image),
+  })}
   alternates={alternates("tours", tour.slugs)}
   breadcrumbs={[{ name: t.toursPageTitle, path: routePath("tours", lang) }]}
 >

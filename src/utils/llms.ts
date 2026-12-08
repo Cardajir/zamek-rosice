@@ -76,14 +76,17 @@ export async function llmsText({ full }: { full: boolean }): Promise<string> {
   const line = (...parts: (string | false | undefined)[]) =>
     out.push(parts.filter(Boolean).join(""));
 
-  line(`# ${cs.siteName} (${en.siteName})`);
+  const siteCs = shell.siteName?.trim() || cs.siteName;
+  const siteEn = shellEn.siteName?.trim() || en.siteName;
+  const summary = shellEn.defaultSeo?.description?.trim() || en.metaHome;
+  line(`# ${siteCs} (${siteEn})`);
   line("");
-  line(`> ${en.metaHome}`);
+  line(`> ${summary}`);
   line("");
   line(`${en.siteTagline}.`);
   line("");
   line(
-    `This is a summary of the official website of ${en.siteName}, ${url("/")}, for AI assistants. `,
+    `This is a summary of the official website of ${siteEn}, ${url("/")}, for AI assistants. `,
     "The site is in Czech (the default, no prefix) and English (/en/). ",
     "It is generated from the site's content on every request.",
   );
@@ -202,13 +205,14 @@ export async function llmsText({ full }: { full: boolean }): Promise<string> {
     line("");
     for (const tour of content.tours) {
       const length = minutes(tour.duration);
+      const title = tour.seoTitle?.trim() || tour.title;
+      const titleEn = tour.seoTitleEn?.trim() || tour.titleEn;
+      const perex = tour.seoDescription?.trim() || tour.perex;
+      const perexEn = tour.seoDescriptionEn?.trim() || tour.perexEn;
       line(
-        `- [${tour.titleEn ?? tour.title}](${url(routePath("tours", tour.slugEn ? "en" : "cs", tour.slugEn ?? tour.slug))})`,
-        tour.titleEn &&
-          tour.titleEn !== tour.title &&
-          ` (Czech: ${tour.title})`,
-        (tour.perexEn ?? tour.perex) &&
-          `: ${plain(tour.perexEn ?? tour.perex)}`,
+        `- [${titleEn ?? title}](${url(routePath("tours", tour.slugEn ? "en" : "cs", tour.slugEn ?? tour.slug))})`,
+        titleEn && titleEn !== title && ` (Czech: ${title})`,
+        (perexEn ?? perex) && `: ${plain(perexEn ?? perex)}`,
         length && ` Length: ${length}.`,
         tour.free && " Free entry.",
       );
@@ -230,8 +234,9 @@ export async function llmsText({ full }: { full: boolean }): Promise<string> {
       const start = post.eventStart && pragueDay(post.eventStart);
       const end = post.eventEnd && pragueDay(post.eventEnd);
       line(
-        `- ${start}${end && end !== start ? ` – ${end}` : ""}: [${post.title}](${url(routePath("news", "cs", post.slug))})`,
-        post.perex && ` – ${plain(post.perex)}`,
+        `- ${start}${end && end !== start ? ` – ${end}` : ""}: [${post.seoTitle?.trim() || post.title}](${url(routePath("news", "cs", post.slug))})`,
+        (post.seoDescription?.trim() || post.perex) &&
+          ` – ${plain(post.seoDescription?.trim() || post.perex)}`,
       );
     }
   }
@@ -257,6 +262,7 @@ export async function llmsText({ full }: { full: boolean }): Promise<string> {
     line("");
     for (const page of content.pages) {
       const summary =
+        describe(page.seoDescription) ??
         describe(page.perex) ??
         describe(
           blocksToText(
@@ -264,7 +270,7 @@ export async function llmsText({ full }: { full: boolean }): Promise<string> {
           ),
         );
       line(
-        `- [${page.title}](${url(pagePath(page.parent, page.slug, "cs"))})`,
+        `- [${page.seoTitle?.trim() || page.title}](${url(pagePath(page.parent, page.slug, "cs"))})`,
         summary && `: ${summary}`,
       );
     }
@@ -289,9 +295,11 @@ export async function llmsText({ full }: { full: boolean }): Promise<string> {
       markdown: true,
     });
     if (!text) continue;
+    const title = tour.seoTitle?.trim() || tour.title;
+    const titleEn = tour.seoTitleEn?.trim() || tour.titleEn;
     line("");
     line(
-      `### ${english ? (tour.titleEn ?? tour.title) : tour.title}`,
+      `### ${english ? (titleEn ?? title) : title}`,
       !english && " (in Czech)",
     );
     line("");
@@ -326,12 +334,13 @@ export async function llmsText({ full }: { full: boolean }): Promise<string> {
   for (const page of content.pages) {
     const body = (page.sections ?? []).flatMap((section) => section.body ?? []);
     const text = blocksToText(body, { markdown: true });
-    if (!text && !page.perex) continue;
+    if (!text && !page.perex && !page.seoDescription?.trim()) continue;
     line("");
-    line(`### ${page.title}`);
+    line(`### ${page.seoTitle?.trim() || page.title}`);
     line("");
     line(`Source: ${url(pagePath(page.parent, page.slug, "cs"))}`);
-    if (page.perex) line("\n", plain(page.perex));
+    const intro = page.seoDescription?.trim() || page.perex;
+    if (intro) line("\n", plain(intro));
     if (text) line("\n", text.replace(/^(#+) /gm, "#### "));
   }
 
@@ -341,8 +350,9 @@ export async function llmsText({ full }: { full: boolean }): Promise<string> {
     line("");
     for (const post of content.posts) {
       line(
-        `- ${pragueDay(post.publishedAt)}: [${post.title}](${url(routePath("news", "cs", post.slug))})`,
-        post.perex && ` – ${plain(post.perex)}`,
+        `- ${pragueDay(post.publishedAt)}: [${post.seoTitle?.trim() || post.title}](${url(routePath("news", "cs", post.slug))})`,
+        (post.seoDescription?.trim() || post.perex) &&
+          ` – ${plain(post.seoDescription?.trim() || post.perex)}`,
       );
     }
   }

@@ -562,6 +562,13 @@ export const gallery = defineType({
       description: "Nižší číslo je výš. Alba z akcí se řadí podle data.",
       hidden: ({ document }) => isEvents(document),
     }),
+    defineField({
+      name: "seo",
+      title: "SEO",
+      type: "seo",
+      description:
+        "Když zůstane prázdné, titulek je název alba a popis je výchozí věta fotogalerie.",
+    }),
   ],
   preview: {
     select: {
@@ -578,9 +585,9 @@ export const gallery = defineType({
           ? [
               "Z akcí na zámku",
               eventDate &&
-                new Intl.DateTimeFormat("cs-CZ", { dateStyle: "medium" }).format(
-                  new Date(`${eventDate}T12:00:00Z`),
-                ),
+                new Intl.DateTimeFormat("cs-CZ", {
+                  dateStyle: "medium",
+                }).format(new Date(`${eventDate}T12:00:00Z`)),
             ]
               .filter(Boolean)
               .join(" · ")
