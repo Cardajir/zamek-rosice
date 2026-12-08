@@ -8,6 +8,7 @@ import {
 import { pagePath } from "../i18n/pages.ts";
 import { ROUTES, alternates, routePath, type RouteId } from "../i18n/routes.ts";
 import type { Shell, SitemapDocuments } from "../sanity/queries.ts";
+import { stegaKey } from "../sanity/stega.ts";
 import type { Closure, OpeningDays, OpeningPeriod } from "./opening.ts";
 
 const normalize = (path: string) => `/${path.replace(/^\/+|\/+$/g, "")}`;
@@ -431,20 +432,24 @@ export function openingHours(
 ): { regular: Node[]; special: Node[] } {
   const spans = new Map<string, HoursSpan>();
   for (const period of periods) {
-    if (!subjects.includes(period.subject)) continue;
-    if (period.closed || !period.opens || !period.closes) continue;
-    const key = [period.kind, period.days, period.dateFrom, period.dateTo].join(
-      "|",
-    );
+    const subject = stegaKey(period.subject);
+    if (!subjects.some((item) => stegaKey(item) === subject)) continue;
+    const opens = period.opens && stegaKey(period.opens);
+    const closes = period.closes && stegaKey(period.closes);
+    if (period.closed || !opens || !closes) continue;
+    const kind = stegaKey(period.kind) as OpeningPeriod["kind"];
+    const days = stegaKey(period.days) as OpeningDays;
+    const from = stegaKey(period.dateFrom);
+    const to = stegaKey(period.dateTo);
+    const key = [kind, days, from, to].join("|");
     const known = spans.get(key);
     spans.set(key, {
-      kind: period.kind,
-      days: period.days,
-      from: period.dateFrom,
-      to: period.dateTo,
-      opens: known && known.opens < period.opens ? known.opens : period.opens,
-      closes:
-        known && known.closes > period.closes ? known.closes : period.closes,
+      kind,
+      days,
+      from,
+      to,
+      opens: known && known.opens < opens ? known.opens : opens,
+      closes: known && known.closes > closes ? known.closes : closes,
     });
   }
   const all = [...spans.values()];
@@ -625,9 +630,10 @@ const EVENT_STATUS: Record<string, string> = {
 /** A price an editor typed in words, as a number when it is only a number. */
 function priceOf(words?: string): { price?: number; free?: boolean } {
   if (!words) return {};
-  if (/zdarma|volný|vstup volný|free|frei|kostenlos/i.test(words))
+  const text = stegaKey(words);
+  if (/zdarma|volný|vstup volný|free|frei|kostenlos/i.test(text))
     return { free: true, price: 0 };
-  const match = /^\s*(\d+(?:[.,]\d+)?)\s*(?:Kč|CZK|,-)?\s*$/i.exec(words);
+  const match = /^\s*(\d+(?:[.,]\d+)?)\s*(?:Kč|CZK|,-)?\s*$/i.exec(text);
   return match ? { price: Number(match[1].replace(",", ".")) } : {};
 }
 
@@ -678,7 +684,8 @@ export function eventNode({
     image: image && [image.src],
     startDate: pragueDay(start),
     endDate: end ? pragueDay(end) : undefined,
-    eventStatus: EVENT_STATUS[status ?? "scheduled"] ?? EVENT_STATUS.scheduled,
+    eventStatus:
+      EVENT_STATUS[stegaKey(status) ?? "scheduled"] ?? EVENT_STATUS.scheduled,
     eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
     location: {
       "@type": "Place",
@@ -827,7 +834,9 @@ export function sitemapEntries(
   for (const tour of documents.tours) {
     if (tour.slugs.cs) add(alternates("tours", tour.slugs), tour.updatedAt);
   }
-  const front = documents.albums.find((album) => album.category !== "events");
+  const front = documents.albums.find(
+    (album) => stegaKey(album.category) !== "events",
+  );
   for (const album of documents.albums) {
     if (album !== front && album.slugs.cs) {
       add(alternates("gallery", album.slugs), album.updatedAt);

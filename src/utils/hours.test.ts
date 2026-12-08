@@ -1,11 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { vercelStegaCombine } from "@vercel/stega";
+import { stegaClean } from "@sanity/client/stega";
 import {
   hoursTable,
   periodLine,
   type HoursWords,
   type LabelledPeriod,
 } from "./hours.ts";
+
+const mark = (value: string) =>
+  vercelStegaCombine(value, { path: value }, false);
 
 const words: HoursWords = {
   days: {
@@ -45,6 +50,25 @@ test("a rule reads as days, hours and the last tour", () => {
     periodLine(may(["a"]), words),
     "denně 10:00–16:00, poslední prohlídka v 15:00",
   );
+});
+
+test("preview marks on an enum do not erase the day word", () => {
+  const line = periodLine(
+    may(["a"], {
+      days: mark("daily") as LabelledPeriod["days"],
+      opens: mark("10:00"),
+      closes: mark("16:00"),
+      lastEntry: mark("15:00"),
+      startRule: mark("none") as LabelledPeriod["startRule"],
+    }),
+    words,
+  );
+  assert.equal(
+    stegaClean(line),
+    "denně 10:00–16:00, poslední prohlídka v 15:00",
+  );
+  /* The hours themselves stay marked, so a click can still find the field. */
+  assert.notEqual(line, stegaClean(line));
 });
 
 test("a morning hour loses its leading zero", () => {

@@ -16,6 +16,7 @@ import {
   type PriceRow,
 } from "@/sanity/page-queries.ts";
 import { shellFor } from "@/sanity/queries.ts";
+import { stegaKey } from "@/sanity/stega.ts";
 import { hoursTable } from "@/utils/hours.ts";
 import { pragueNow } from "@/utils/opening.ts";
 import { anchor } from "@/utils/slug.ts";
@@ -34,7 +35,7 @@ const money = new Intl.NumberFormat(LANG_LOCALES[lang], {
   maximumFractionDigits: 0,
 });
 const price = (value: number, unit: PriceRow["unit"]) =>
-  unit === "czkPerHour"
+  stegaKey(unit) === "czkPerHour"
     ? `${money.format(value)} / ${t.perHour}`
     : money.format(value);
 

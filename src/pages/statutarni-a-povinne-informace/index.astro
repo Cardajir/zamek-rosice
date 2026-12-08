@@ -16,6 +16,7 @@ import {
   type FileDocument,
 } from "@/sanity/page-queries.ts";
 import { shellFor } from "@/sanity/queries.ts";
+import { stegaKey } from "@/sanity/stega.ts";
 import { fillIn } from "@/utils/seo.ts";
 
 const lang = Astro.locals.lang ?? DEFAULT_LANG;
@@ -61,7 +62,7 @@ const CATEGORIES: { id: DocumentCategory; heading: string }[] = [
 const groups = CATEGORIES.map(({ id, heading }) => ({
   heading,
   documents: statutory.documents.filter(
-    (document) => (document.category ?? "other") === id,
+    (document) => stegaKey(document.category ?? "other") === id,
   ),
 })).filter((group) => group.documents.length > 0);
 ---

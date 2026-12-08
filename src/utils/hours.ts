@@ -4,6 +4,7 @@
  * dictionary, so the same code writes Czech and English.
  */
 
+import { stegaKey } from "../sanity/stega.ts";
 import type { OpeningDays, OpeningPeriod, StartRule } from "./opening.ts";
 
 /** A rule as the table needs it: what it is for, and what the row is called. */
@@ -39,32 +40,52 @@ export interface HoursGroup {
   notes: string[];
 }
 
-/** `09:00` as `9:00`. */
+/** `09:00` as `9:00`. Marks on the string are left, so the hours stay editable. */
 const time = (value: string) => value.replace(/^0/, "");
 
 const days = (from: string, to: string) =>
   Math.round(
-    (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) /
+    (Date.parse(`${stegaKey(to)}T00:00:00Z`) -
+      Date.parse(`${stegaKey(from)}T00:00:00Z`)) /
       86_400_000,
   ) + 1;
+
+const DAY_KEYS = new Set<OpeningDays>([
+  "daily",
+  "weekdays",
+  "weekends",
+  "holidays",
+  "weekendsAndHolidays",
+]);
+
+const dayKey = (value: string): OpeningDays | undefined => {
+  const key = stegaKey(value);
+  return DAY_KEYS.has(key as OpeningDays) ? (key as OpeningDays) : undefined;
+};
 
 /** One rule as a sentence: "daily 10:00–16:00, last tour at 15:00". */
 export function periodLine(period: LabelledPeriod, words: HoursWords): string {
   if (period.closed || !period.opens || !period.closes) return words.closed;
 
+  const whichDays = dayKey(period.days);
   /* A few named days need no "daily": the label already says which. */
   const everyDayOfAShortRange =
-    period.days === "daily" && days(period.dateFrom, period.dateTo) < 7;
-  const which = everyDayOfAShortRange ? "" : `${words.days[period.days]} `;
+    whichDays === "daily" && days(period.dateFrom, period.dateTo) < 7;
+  const dayWord = whichDays ? words.days[whichDays] : "";
+  const which = everyDayOfAShortRange || !dayWord ? "" : `${dayWord} `;
 
-  if (period.startRule === "listed" && period.startTimes?.length) {
-    const starts = [...period.startTimes].sort().map(time).join(", ");
+  const rule = stegaKey(period.startRule ?? "none");
+  if (rule === "listed" && period.startTimes?.length) {
+    const starts = [...period.startTimes]
+      .sort((a, b) => stegaKey(a).localeCompare(stegaKey(b)))
+      .map(time)
+      .join(", ");
     return `${which}${words.startsAt} ${starts}`;
   }
 
   const hours = `${time(period.opens)}–${time(period.closes)}`;
   const last =
-    period.lastEntry && period.lastEntry !== period.closes
+    period.lastEntry && stegaKey(period.lastEntry) !== stegaKey(period.closes)
       ? `, ${words.lastEntry} ${time(period.lastEntry)}`
       : "";
   return [`${which}${hours}${last}`, period.note].filter(Boolean).join(". ");
@@ -77,18 +98,23 @@ function rowsFor(
   words: HoursWords,
 ): HoursRow[] {
   const rows: HoursRow[] = [];
+  const wanted = stegaKey(subject);
   const own = periods
-    .filter((period) => period.subjects.includes(subject))
+    .filter((period) =>
+      period.subjects.some((item) => stegaKey(item) === wanted),
+    )
     .sort(
       (a, b) =>
-        a.dateFrom.localeCompare(b.dateFrom) || a.days.localeCompare(b.days),
+        stegaKey(a.dateFrom).localeCompare(stegaKey(b.dateFrom)) ||
+        stegaKey(a.days).localeCompare(stegaKey(b.days)),
     );
 
   for (const period of own) {
     const label = period.label ?? `${period.dateFrom} – ${period.dateTo}`;
     const line = periodLine(period, words);
     const last = rows.at(-1);
-    if (last?.label === label) last.lines.push(line);
+    /* Two labels that read the same belong on one row, marks or not. */
+    if (last && stegaKey(last.label) === stegaKey(label)) last.lines.push(line);
     else rows.push({ label, lines: [line] });
   }
   return rows;
@@ -99,13 +125,20 @@ function startRuleOf(
   periods: LabelledPeriod[],
   subject: string,
 ): StartRule | undefined {
+  const wanted = stegaKey(subject);
   const rules = new Set(
     periods
-      .filter((period) => period.subjects.includes(subject) && !period.closed)
-      .map((period) => period.startRule ?? "none"),
+      .filter(
+        (period) =>
+          period.subjects.some((item) => stegaKey(item) === wanted) &&
+          !period.closed,
+      )
+      .map((period) => stegaKey(period.startRule ?? "none")),
   );
   const [only] = [...rules];
-  return rules.size === 1 && only !== "none" && only !== "listed"
+  if (rules.size !== 1 || only === "none" || only === "listed")
+    return undefined;
+  return only === "everyHour" || only === "oddHours" || only === "evenHours"
     ? only
     : undefined;
 }

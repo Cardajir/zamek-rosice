@@ -5,6 +5,7 @@ import { DEFAULT_LANG, LANG_LOCALES, SITE_TIME_ZONE } from "@/consts.ts";
 import { routePath } from "@/i18n/routes.ts";
 import { ui } from "@/i18n/ui.ts";
 import type { Post } from "@/sanity/queries.ts";
+import { stegaKey } from "@/sanity/stega.ts";
 
 interface Props {
   /** Set to `false` to omit the component. */
@@ -53,7 +54,7 @@ const yearOnly = new Intl.DateTimeFormat(locale, {
 });
 
 const when = (post: Post) => {
-  const value = post.kind === "event" ? post.eventStart : undefined;
+  const value = stegaKey(post.kind) === "event" ? post.eventStart : undefined;
   if (!value) return {};
   const date = new Date(value);
   return {
@@ -69,13 +70,14 @@ const hiddenCount = pageSize ? Math.max(posts.length - pageSize, 0) : 0;
 {render && posts.length > 0 && (
   <div
     class:list={["events_wrap", shaded && "shaded"]}
-    data-events-page={hiddenCount > 0 ? pageSize : undefined}>
+    data-events-page={hiddenCount > 0 ? pageSize : undefined}
+  >
     {heading && <h2 class="events_heading text-style-h5">{heading}</h2>}
     <ul class="events_list">
       {posts.map((post, index) => (
         <li hidden={pageSize !== undefined && index >= pageSize}>
           <CardEvent
-            eyebrow={post.kind === "event" ? t.event : t.news}
+            eyebrow={stegaKey(post.kind) === "event" ? t.event : t.news}
             heading={post.title}
             headingTag={headingTag}
             lead={post.eventPrice}

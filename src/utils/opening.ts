@@ -7,6 +7,8 @@
  * time is `HH:MM`. Nothing here depends on the zone the Worker runs in.
  */
 
+import { stegaKey } from "../sanity/stega.ts";
+
 export type OpeningDays =
   "daily" | "weekdays" | "weekends" | "holidays" | "weekendsAndHolidays";
 
@@ -59,9 +61,9 @@ const pad = (n: number) => String(n).padStart(2, "0");
 const iso = (year: number, month: number, day: number) =>
   `${year}-${pad(month)}-${pad(day)}`;
 
-/** Minutes since midnight for `HH:MM`. */
+/** Minutes since midnight for `HH:MM`. Preview marks are not part of the time. */
 export const toMinutes = (time: string): number => {
-  const [hours = "0", minutes = "0"] = time.split(":");
+  const [hours = "0", minutes = "0"] = stegaKey(time).split(":");
   return Number(hours) * 60 + Number(minutes);
 };
 
@@ -132,10 +134,13 @@ export const isHoliday = (day: string): boolean =>
   czechHolidays(Number(day.slice(0, 4))).includes(day);
 
 function coversDay(period: OpeningPeriod, day: string): boolean {
-  if (day < period.dateFrom || day > period.dateTo) return false;
-  const weekend = weekday(day) === 0 || weekday(day) === 6;
-  const holiday = isHoliday(day);
-  switch (period.days) {
+  const from = stegaKey(period.dateFrom);
+  const to = stegaKey(period.dateTo);
+  const today = stegaKey(day);
+  if (today < from || today > to) return false;
+  const weekend = weekday(today) === 0 || weekday(today) === 6;
+  const holiday = isHoliday(today);
+  switch (stegaKey(period.days)) {
     case "daily":
       return true;
     case "weekdays":
@@ -146,6 +151,8 @@ function coversDay(period: OpeningPeriod, day: string): boolean {
       return holiday;
     case "weekendsAndHolidays":
       return weekend || holiday;
+    default:
+      return false;
   }
 }
 
@@ -159,13 +166,18 @@ export function periodFor(
   subject: string,
   day: string,
 ): OpeningPeriod | undefined {
-  const rank = (period: OpeningPeriod) => (period.kind === "exception" ? 0 : 1);
+  const rank = (period: OpeningPeriod) =>
+    stegaKey(period.kind) === "exception" ? 0 : 1;
+  const wanted = stegaKey(subject);
   return periods
-    .filter((period) => period.subject === subject && coversDay(period, day))
+    .filter(
+      (period) => stegaKey(period.subject) === wanted && coversDay(period, day),
+    )
     .sort(
       (a, b) =>
         rank(a) - rank(b) ||
-        span(a.dateFrom, a.dateTo) - span(b.dateFrom, b.dateTo) ||
+        span(stegaKey(a.dateFrom), stegaKey(a.dateTo)) -
+          span(stegaKey(b.dateFrom), stegaKey(b.dateTo)) ||
         (b.priority ?? 0) - (a.priority ?? 0),
     )[0];
 }
@@ -173,8 +185,10 @@ export function periodFor(
 /** When tours start under a rule, in order. Empty for a rule without set starts. */
 export function startTimes(period: OpeningPeriod): string[] {
   if (period.closed) return [];
-  const rule = period.startRule ?? "none";
-  if (rule === "listed") return [...(period.startTimes ?? [])].sort();
+  const rule = stegaKey(period.startRule ?? "none");
+  if (rule === "listed") {
+    return [...(period.startTimes ?? [])].map((time) => stegaKey(time)).sort();
+  }
   if (rule === "none" || !period.opens || !period.closes) return [];
 
   const first = Math.ceil(toMinutes(period.opens) / 60);

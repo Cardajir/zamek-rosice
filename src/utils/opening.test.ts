@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { vercelStegaCombine } from "@vercel/stega";
 import {
   czechHolidays,
   easterSunday,
@@ -28,6 +29,30 @@ test("Czech holidays include Good Friday and Easter Monday", () => {
   assert.ok(holidays.includes("2026-04-06"));
   assert.ok(isHoliday("2026-10-28"));
   assert.ok(!isHoliday("2026-10-27"));
+});
+
+test("preview marks do not hide which days a rule covers", () => {
+  const mark = (value: string) =>
+    vercelStegaCombine(value, { path: value }, false);
+  const period: OpeningPeriod = {
+    subject: mark("hausper"),
+    kind: mark("regular") as OpeningPeriod["kind"],
+    dateFrom: "2026-05-01",
+    dateTo: "2026-05-31",
+    days: mark("weekends") as OpeningPeriod["days"],
+    opens: mark("10:00"),
+    closes: mark("16:00"),
+    lastEntry: mark("15:00"),
+    startRule: mark("evenHours") as OpeningPeriod["startRule"],
+  };
+  /* Wednesday */
+  assert.equal(periodFor([period], "hausper", "2026-05-06"), undefined);
+  /* Saturday, matched by the cleaned subject */
+  assert.equal(
+    periodFor([period], "hausper", "2026-05-02")?.opens,
+    mark("10:00"),
+  );
+  assert.deepEqual(startTimes(period), ["10:00", "12:00", "14:00"]);
 });
 
 test("April opens on weekends and holidays only", () => {
