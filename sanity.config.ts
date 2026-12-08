@@ -2,19 +2,16 @@ import type { ComponentType } from "react";
 import { defineConfig } from "sanity";
 import { BillIcon } from "@sanity/icons/Bill";
 import { CalendarIcon } from "@sanity/icons/Calendar";
-import { CaseIcon } from "@sanity/icons/Case";
 import { ClockIcon } from "@sanity/icons/Clock";
 import { CogIcon } from "@sanity/icons/Cog";
 import { DocumentTextIcon } from "@sanity/icons/DocumentText";
 import { DownloadIcon } from "@sanity/icons/Download";
 import { HeartIcon } from "@sanity/icons/Heart";
-import { HelpCircleIcon } from "@sanity/icons/HelpCircle";
 import { HomeIcon } from "@sanity/icons/Home";
 import { ImagesIcon } from "@sanity/icons/Images";
 import { MarkerIcon } from "@sanity/icons/Marker";
 import { MenuIcon } from "@sanity/icons/Menu";
 import { PlayIcon } from "@sanity/icons/Play";
-import { ProjectsIcon } from "@sanity/icons/Projects";
 import { TagIcon } from "@sanity/icons/Tag";
 import { UsersIcon } from "@sanity/icons/Users";
 import { structureTool } from "sanity/structure";
@@ -41,14 +38,11 @@ const LISTS: [type: string, title: string, icon: ComponentType][] = [
   ["tour", "Prohlídky a expozice", MarkerIcon],
   ["ticketList", "Ceníky", BillIcon],
   ["openingPeriod", "Provozní doba", ClockIcon],
-  ["venue", "Prostory k pronájmu", CaseIcon],
   ["gallery", "Fotogalerie", ImagesIcon],
   ["fileDocument", "Dokumenty ke stažení", DownloadIcon],
-  ["project", "Dotované projekty", ProjectsIcon],
   ["person", "Kontaktní osoby", UsersIcon],
   ["partner", "Partneři", HeartIcon],
   ["mediaMention", "Zámek v médiích", PlayIcon],
-  ["faq", "Časté otázky", HelpCircleIcon],
 ];
 
 const SINGLETON_ITEMS: Record<string, { title: string; icon: ComponentType }> =

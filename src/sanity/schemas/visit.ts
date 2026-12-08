@@ -127,7 +127,7 @@ export const ticketList = defineType({
       of: [
         defineArrayMember({
           type: "reference",
-          to: [{ type: "tour" }, { type: "venue" }],
+          to: [{ type: "tour" }],
         }),
       ],
     }),
@@ -229,7 +229,7 @@ export const openingPeriod = defineType({
       of: [
         defineArrayMember({
           type: "reference",
-          to: [{ type: "tour" }, { type: "venue" }],
+          to: [{ type: "tour" }],
         }),
       ],
       validation: (rule) => rule.min(1),
@@ -342,82 +342,6 @@ export const openingPeriod = defineType({
       title,
       subtitle: `${from ?? "?"} – ${to ?? "?"}${kind === "exception" ? " · výjimka" : ""}${closed ? " · zavřeno" : ""}`,
     }),
-  },
-});
-
-export const venue = defineType({
-  name: "venue",
-  title: "Prostor k pronájmu",
-  type: "document",
-  orderings: byOrder,
-  fields: [
-    localized("title", "Název", "localizedString"),
-    localized("slug", "Adresa", "localizedSlug"),
-    defineField({
-      name: "uses",
-      title: "Využití",
-      type: "array",
-      of: [defineArrayMember({ type: "string" })],
-      options: {
-        list: [
-          { title: "Svatební obřad", value: "ceremony" },
-          { title: "Svatební hostina", value: "wedding" },
-          { title: "Oslava", value: "party" },
-          { title: "Seminář", value: "seminar" },
-          { title: "Výstava", value: "exhibition" },
-        ],
-      },
-    }),
-    defineField({
-      name: "capacity",
-      title: "Kapacita (osob)",
-      type: "number",
-      validation: (rule) => rule.min(0),
-    }),
-    localized("capacityNote", "Poznámka ke kapacitě", "localizedString", {
-      required: false,
-    }),
-    localized("description", "Popis", "localizedText"),
-    localized("equipment", "Vybavení", "localizedText", { required: false }),
-    defineField({
-      name: "closedMonths",
-      title: "Měsíce mimo provoz",
-      type: "array",
-      description:
-        "Čísla měsíců, kdy prostor nejde pronajmout. Šenk: 11, 12, 1, 2, 3, 4.",
-      of: [
-        defineArrayMember({
-          type: "number",
-          validation: (rule) => rule.min(1).max(12).integer(),
-        }),
-      ],
-    }),
-    defineField({
-      name: "images",
-      title: "Fotky",
-      type: "array",
-      of: [defineArrayMember({ type: "imageWithAlt" })],
-    }),
-    defineField({
-      name: "gallery",
-      title: "Album",
-      type: "reference",
-      to: [{ type: "gallery" }],
-    }),
-    defineField({
-      name: "contact",
-      title: "Kontaktní osoba",
-      type: "reference",
-      to: [{ type: "person" }],
-    }),
-    orderField,
-  ],
-  preview: {
-    select: {
-      title: "title.cs",
-      subtitle: "capacityNote.cs",
-      media: "images.0",
-    },
   },
 });
 
@@ -596,4 +520,4 @@ export const gallery = defineType({
   },
 });
 
-export const visitTypes = [tour, ticketList, openingPeriod, venue, gallery];
+export const visitTypes = [tour, ticketList, openingPeriod, gallery];

@@ -185,7 +185,6 @@ export const link = defineType({
       to: [
         { type: "page" },
         { type: "tour" },
-        { type: "venue" },
         { type: "gallery" },
         { type: "post" },
       ],
