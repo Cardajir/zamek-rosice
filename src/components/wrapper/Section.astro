@@ -66,8 +66,14 @@ const padClass = (side: "top" | "bottom", value: SectionSpace) =>
   value !== "medium" &&
   `padding-${side}-${padSuffix[value] ?? value}`;
 
-const content = await slotContent(Astro.slots);
-const background = await slotContent(Astro.slots, "background");
+/*
+ * Render children only when the section is shown. Astro emits a component's
+ * `<script>` on the first render and skips every later one, so a section that
+ * renders its children and then drops the markup claims that script and the
+ * copy that stays on the page never gets it.
+ */
+const content = render ? await slotContent(Astro.slots) : "";
+const background = render ? await slotContent(Astro.slots, "background") : "";
 ---
 
 {render && (content || background) && (
