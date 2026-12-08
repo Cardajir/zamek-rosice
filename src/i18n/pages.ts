@@ -1,3 +1,4 @@
+import { stegaClean } from "@sanity/client/stega";
 import type { Lang } from "../consts.ts";
 import { withLang } from "./routes.ts";
 
@@ -18,13 +19,17 @@ export const PAGE_PARENTS = {
 
 export type PageParent = keyof typeof PAGE_PARENTS;
 
+const plain = (value: unknown) =>
+  typeof value === "string" ? stegaClean(value) : value;
+
 const isParent = (value: unknown): value is PageParent =>
   typeof value === "string" && value in PAGE_PARENTS;
 
 /** The address of a page-builder page in a language. */
 export function pagePath(parent: unknown, slug: string, lang: Lang): string {
-  const base = PAGE_PARENTS[isParent(parent) ? parent : "none"][lang];
-  return withLang(`${base}/${slug}`, lang);
+  const key = plain(parent);
+  const base = PAGE_PARENTS[isParent(key) ? key : "none"][lang];
+  return withLang(`${base}/${plain(slug)}`, lang);
 }
 
 /**

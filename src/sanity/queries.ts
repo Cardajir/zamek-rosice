@@ -5,7 +5,7 @@ import { pagePath } from "@/i18n/pages.ts";
 import { routePath, type RouteId, ROUTES } from "@/i18n/routes.ts";
 import type { Closure, OpeningPeriod } from "@/utils/opening.ts";
 import { query } from "./client.ts";
-import { stegaAttr } from "./stega.ts";
+import { stegaAttr, stegaKey } from "./stega.ts";
 
 /* ------------------------------------------------------------ fragments -- */
 
@@ -144,11 +144,13 @@ export function resolveLink(
 ): NavLink | undefined {
   if (!raw?.label) return undefined;
   const label = raw.label;
+  const kind = stegaKey(raw.kind);
 
-  if (raw.kind === "route" && isRoute(raw.route)) {
-    return { label, href: stegaAttr(routePath(raw.route, lang)) };
+  const route = stegaKey(raw.route);
+  if (kind === "route" && isRoute(route)) {
+    return { label, href: stegaAttr(routePath(route, lang)) };
   }
-  if (raw.kind === "external" && raw.url) {
+  if (kind === "external" && raw.url) {
     return {
       label,
       href: stegaAttr(raw.url),
@@ -157,7 +159,7 @@ export function resolveLink(
   }
 
   const target = raw.target;
-  if (raw.kind !== "internal" || !target?.slug) return undefined;
+  if (kind !== "internal" || !target?.slug) return undefined;
 
   switch (target._type) {
     case "tour":
@@ -323,7 +325,7 @@ export async function getShell(lang: Lang): Promise<Shell> {
 const INSTAGRAM_PLACEHOLDER = "https://www.instagram.com/";
 
 function withInstagram(socials: Shell["socials"]): Shell["socials"] {
-  return socials.some(({ network }) => network === "instagram")
+  return socials.some(({ network }) => stegaKey(network) === "instagram")
     ? socials
     : [...socials, { network: "instagram", url: INSTAGRAM_PLACEHOLDER }];
 }

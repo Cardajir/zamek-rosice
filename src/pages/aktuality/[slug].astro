@@ -12,6 +12,7 @@ import {
 import { alternates, routePath } from "@/i18n/routes.ts";
 import { ui } from "@/i18n/ui.ts";
 import { getPost, shellFor } from "@/sanity/queries.ts";
+import { stegaKey } from "@/sanity/stega.ts";
 import {
   DEFAULT_SOCIAL_IMAGE,
   articleNode,
@@ -43,7 +44,7 @@ const date = new Intl.DateTimeFormat(LANG_LOCALES[lang], {
   year: "numeric",
   timeZone: SITE_TIME_ZONE,
 });
-const isEvent = post.kind === "event";
+const isEvent = stegaKey(post.kind) === "event";
 
 /* What search and sharing show: the poster, the perex, and the item as an event or an article. */
 const socialImage = sanitySocialImage(post.image);
@@ -110,7 +111,11 @@ const facts = isEvent
   <Section paddingTop="none" class="padding-bottom-6">
     <NewsArticleMain
       heading={post.title}
-      eyebrow={post.eventStatus === "cancelled" ? t.eventCancelled : undefined}
+      eyebrow={
+        stegaKey(post.eventStatus) === "cancelled"
+          ? t.eventCancelled
+          : undefined
+      }
       image={post.image}
       body={post.body}
       text={post.perex}

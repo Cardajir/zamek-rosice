@@ -5,6 +5,7 @@ import {
 } from "@sanity/client";
 import { apiVersion, dataset, hasSanity, projectId } from "./env.ts";
 import { isPreview, secret } from "./preview.ts";
+import { stegaFilter } from "./stega.ts";
 
 let published: SanityClient | undefined;
 
@@ -47,7 +48,7 @@ export async function query<T>(
     ? client.withConfig({
         token,
         perspective: "drafts",
-        stega: { enabled: true },
+        stega: { enabled: true, studioUrl: "/studio", filter: stegaFilter },
       })
     : client;
 

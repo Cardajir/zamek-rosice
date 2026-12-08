@@ -12,6 +12,7 @@ import {
   getNewsLanguages,
   getShell,
 } from "@/sanity/queries.ts";
+import { stegaKey } from "@/sanity/stega.ts";
 import { hoursTable } from "@/utils/hours.ts";
 import { pragueNow } from "@/utils/opening.ts";
 import { blocksToText, describe, pragueDay } from "@/utils/seo.ts";
@@ -43,7 +44,7 @@ const PAGES: { id: RouteId; title: (lang: Lang) => string }[] = [
 ];
 
 const price = ({ prices, unit }: PriceRow) =>
-  `${prices.join(" / ")} CZK${unit === "czkPerHour" ? " per hour" : ""}`;
+  `${prices.join(" / ")} CZK${stegaKey(unit) === "czkPerHour" ? " per hour" : ""}`;
 
 const minutes = (duration?: {
   min?: number;
@@ -217,7 +218,7 @@ export async function llmsText({ full }: { full: boolean }): Promise<string> {
   /* ---- events */
   const upcoming = content.posts.filter(
     (post) =>
-      post.kind === "event" &&
+      stegaKey(post.kind) === "event" &&
       post.eventStart &&
       pragueDay(post.eventEnd ?? post.eventStart) >= today,
   );

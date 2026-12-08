@@ -7,6 +7,7 @@ import { DEFAULT_LANG, LANG_LOCALES } from "@/consts.ts";
 import { alternates } from "@/i18n/routes.ts";
 import { ui } from "@/i18n/ui.ts";
 import { getMedia, type MediaMention } from "@/sanity/page-queries.ts";
+import { stegaKey } from "@/sanity/stega.ts";
 import { fillIn, listOf } from "@/utils/seo.ts";
 
 const lang = Astro.locals.lang ?? DEFAULT_LANG;
@@ -66,7 +67,9 @@ const about = ({ outlet, date, url }: MediaMention) =>
         lines: [
           {
             text: about(mention),
-            aside: mention.kind ? kinds[mention.kind] : undefined,
+            aside: mention.kind
+              ? kinds[stegaKey(mention.kind) as keyof typeof kinds]
+              : undefined,
           },
         ],
       }))}
