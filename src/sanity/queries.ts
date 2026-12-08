@@ -1,11 +1,10 @@
 import { LANGS, type Lang } from "@/consts.ts";
 import { OPENING_2026 } from "@/data/opening-2026.ts";
 import { fallbackShell } from "@/data/shell.ts";
-import { pagePath } from "@/i18n/pages.ts";
-import { routePath, type RouteId, ROUTES } from "@/i18n/routes.ts";
 import type { Closure, OpeningPeriod } from "@/utils/opening.ts";
 import { query } from "./client.ts";
-import { stegaAttr, stegaKey } from "./stega.ts";
+import { resolveLink, type NavLink, type RawLink } from "./links.ts";
+import { stegaKey } from "./stega.ts";
 
 /* ------------------------------------------------------------ fragments -- */
 
@@ -31,17 +30,33 @@ const LINK = `{
   kind,
   route,
   url,
-  "target": reference->{
+  /*
+   * \`reference->\` under the drafts perspective can come back empty when the
+   * target has no draft of its own. Take a draft only when it actually has an
+   * address; otherwise the published document. A page stores \`slug.current\`,
+   * a tour or album stores \`slug[lang].current\`: either shape has to work,
+   * without asking \`_type\` first (that check is what dropped page links).
+   */
+  "target": coalesce(
+    *[_id == "drafts." + ^.reference._ref && (defined(slug.current) || defined(slug.cs.current))][0],
+    *[_id == ^.reference._ref][0]
+  ){
     _type,
     parent,
-    "slug": select(
-      _type in ["page", "post"] => slug.current,
-      coalesce(slug[$lang].current, slug.cs.current)
-    ),
+    "slug": coalesce(slug.current, slug[$lang].current, slug.cs.current),
     "translated": select(
-      _type in ["page", "post"] && $lang != "cs" =>
-        *[_type == "translation.metadata" && references(^._id)][0]
-          .translations[_key == $lang][0].value->{ "slug": slug.current, parent }
+      $lang != "cs" && _type in ["page", "post"] => *[
+        _type == "translation.metadata" && (
+          references(^._id) ||
+          references(select(
+            string::startsWith(^._id, "drafts.") => string::split(^._id, "drafts.")[1],
+            ^._id
+          ))
+        )
+      ][0].translations[_key == $lang][0].value->{
+        "slug": slug.current,
+        parent
+      }
     )
   }
 }`;
@@ -71,24 +86,7 @@ export interface Image {
   focus?: { x?: number; y?: number } | null;
 }
 
-export interface NavLink {
-  label: string;
-  href: string;
-  external?: boolean;
-}
-
-interface RawLink {
-  label?: string;
-  kind?: "internal" | "route" | "external" | "file";
-  route?: string;
-  url?: string;
-  target?: {
-    _type: string;
-    parent?: string;
-    slug?: string;
-    translated?: { slug?: string; parent?: string } | null;
-  } | null;
-}
+export type { NavLink } from "./links.ts";
 
 export interface Post {
   title: string;
@@ -130,67 +128,6 @@ export interface Shell {
   cta?: { title: string; image?: Image; link?: NavLink };
   /** The photograph at the top of every subpage: the home page's hero, as the design has it. */
   pageHero?: Image;
-}
-
-/* ---------------------------------------------------------------- links -- */
-
-const isRoute = (value: unknown): value is RouteId =>
-  typeof value === "string" && value in ROUTES;
-
-/** Turn a stored link into a label and an address. `undefined` when it leads nowhere. */
-export function resolveLink(
-  raw: RawLink | null | undefined,
-  lang: Lang,
-): NavLink | undefined {
-  if (!raw?.label) return undefined;
-  const label = raw.label;
-  const kind = stegaKey(raw.kind);
-
-  const route = stegaKey(raw.route);
-  if (kind === "route" && isRoute(route)) {
-    return { label, href: stegaAttr(routePath(route, lang)) };
-  }
-  if (kind === "external" && raw.url) {
-    return {
-      label,
-      href: stegaAttr(raw.url),
-      external: /^https?:/.test(raw.url),
-    };
-  }
-
-  const target = raw.target;
-  if (kind !== "internal" || !target?.slug) return undefined;
-
-  switch (target._type) {
-    case "tour":
-      return { label, href: stegaAttr(routePath("tours", lang, target.slug)) };
-    case "gallery":
-      return {
-        label,
-        href: stegaAttr(routePath("gallery", lang, target.slug)),
-      };
-    case "post": {
-      const translated = target.translated?.slug;
-      return translated
-        ? { label, href: stegaAttr(routePath("news", lang, translated)) }
-        : { label, href: stegaAttr(routePath("news", "cs", target.slug)) };
-    }
-    case "page": {
-      /* A page with no translation yet is linked in Czech rather than to a 404. */
-      const translated = target.translated;
-      return translated?.slug
-        ? {
-            label,
-            href: stegaAttr(pagePath(translated.parent, translated.slug, lang)),
-          }
-        : {
-            label,
-            href: stegaAttr(pagePath(target.parent, target.slug, "cs")),
-          };
-    }
-    default:
-      return undefined;
-  }
 }
 
 const links = (raw: RawLink[] | null | undefined, lang: Lang): NavLink[] =>
