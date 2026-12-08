@@ -4,7 +4,6 @@ import { fallbackShell } from "@/data/shell.ts";
 import type { Closure, OpeningPeriod } from "@/utils/opening.ts";
 import { query } from "./client.ts";
 import { resolveLink, type NavLink, type RawLink } from "./links.ts";
-import { stegaKey } from "./stega.ts";
 
 /* ------------------------------------------------------------ fragments -- */
 
@@ -229,7 +228,7 @@ export async function getShell(lang: Lang): Promise<Shell> {
     ...Object.fromEntries(
       Object.entries(settings).filter(([, value]) => value != null),
     ),
-    socials: withInstagram(settings.socials ?? fallback.socials),
+    socials: settings.socials ?? [],
     groups: groups.length > 0 ? groups : fallback.groups,
     mainLinks,
     topLinks: topLinks.length > 0 ? topLinks : fallback.topLinks,
@@ -252,19 +251,6 @@ export async function getShell(lang: Lang): Promise<Shell> {
       : fallback.cta,
     pageHero: raw.pageHero?.url ? raw.pageHero : undefined,
   };
-}
-
-/*
- * The design shows Instagram beside Facebook. Until the castle's profile is
- * entered in the Studio (Nastavení webu → Sociální sítě), the icon points at
- * Instagram itself as a placeholder.
- */
-const INSTAGRAM_PLACEHOLDER = "https://www.instagram.com/";
-
-function withInstagram(socials: Shell["socials"]): Shell["socials"] {
-  return socials.some(({ network }) => stegaKey(network) === "instagram")
-    ? socials
-    : [...socials, { network: "instagram", url: INSTAGRAM_PLACEHOLDER }];
 }
 
 /* ----------------------------------------------------------------- home -- */
