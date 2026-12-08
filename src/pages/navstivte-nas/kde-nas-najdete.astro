@@ -16,7 +16,7 @@ import { alternates } from "@/i18n/routes.ts";
 import { ui } from "@/i18n/ui.ts";
 import { getDirections } from "@/sanity/page-queries.ts";
 import { formatPlain } from "@/utils/text-blocks.ts";
-import { fillIn } from "@/utils/seo.ts";
+import { applySeo, fillIn } from "@/utils/seo.ts";
 import { shellFor } from "@/sanity/queries.ts";
 
 const lang = Astro.locals.lang ?? DEFAULT_LANG;
@@ -62,9 +62,14 @@ const ways = [
 ---
 
 <Layout
-  title={t.directionsTitle}
-  description={fillIn(t.metaDirections, {
-    address: `${shell.street}, ${shell.postalCode} ${shell.locality}`,
+  {...applySeo(shell.routeSeo.directions, {
+    title: t.directionsTitle,
+    description: fillIn(t.metaDirections, {
+      address: `${shell.street}, ${shell.postalCode} ${shell.locality}`,
+    }),
+    values: {
+      address: `${shell.street}, ${shell.postalCode} ${shell.locality}`,
+    },
   })}
   alternates={alternates("directions")}
 >

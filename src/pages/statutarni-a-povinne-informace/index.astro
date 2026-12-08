@@ -17,7 +17,7 @@ import {
 } from "@/sanity/page-queries.ts";
 import { shellFor } from "@/sanity/queries.ts";
 import { stegaKey } from "@/sanity/stega.ts";
-import { fillIn } from "@/utils/seo.ts";
+import { applySeo, fillIn } from "@/utils/seo.ts";
 
 const lang = Astro.locals.lang ?? DEFAULT_LANG;
 const t = ui(lang);
@@ -68,8 +68,13 @@ const groups = CATEGORIES.map(({ id, heading }) => ({
 ---
 
 <Layout
-  title={t.statutoryTitle}
-  description={fillIn(t.metaStatutory, { organisation: shell.organisation })}
+  {...applySeo(shell.routeSeo.statutory, {
+    title: t.statutoryTitle,
+    description: fillIn(t.metaStatutory, {
+      organisation: shell.organisation,
+    }),
+    values: { organisation: shell.organisation },
+  })}
   alternates={alternates("statutory")}
 >
   <!-- Photograph and title -->

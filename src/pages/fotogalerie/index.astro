@@ -9,28 +9,31 @@ import { DEFAULT_LANG } from "@/consts.ts";
 import { alternates } from "@/i18n/routes.ts";
 import { ui } from "@/i18n/ui.ts";
 import { getAlbum, getAlbums } from "@/sanity/page-queries.ts";
+import { shellFor } from "@/sanity/queries.ts";
 import { galleryNav } from "@/utils/gallery.ts";
-import { fillIn, listOf } from "@/utils/seo.ts";
+import { applySeo, fillIn, listOf } from "@/utils/seo.ts";
 
 const lang = Astro.locals.lang ?? DEFAULT_LANG;
 const t = ui(lang);
 
-const albums = await getAlbums(lang);
+const [albums, shell] = await Promise.all([
+  getAlbums(lang),
+  shellFor(Astro.locals),
+]);
 
 /* The front page opens the first album, the castle's exterior in the design. */
 const first = albums[0];
 const album = first && (await getAlbum(lang, first.slug));
 const photos = album?.images ?? [];
+const values = { list: listOf(albums.map((item) => item.title)) };
+const seo = applySeo(shell.routeSeo.gallery, {
+  title: t.galleryTitle,
+  description: fillIn(t.metaGallery, values),
+  values,
+});
 ---
 
-<Layout
-  title={t.galleryTitle}
-  description={fillIn(t.metaGallery, {
-    list: listOf(albums.map((item) => item.title)),
-  })}
-  pageType="ImageGallery"
-  alternates={alternates("gallery")}
->
+<Layout {...seo} pageType="ImageGallery" alternates={alternates("gallery")}>
   <!-- Photograph and title -->
   <Section paddingTop="none" paddingBottom="none">
     <PageHeroMain title={t.galleryTitle} />

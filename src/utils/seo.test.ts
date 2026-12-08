@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { OpeningPeriod } from "./opening.ts";
 import {
+  applySeo,
   blocksToText,
   compact,
   describe,
@@ -42,6 +43,45 @@ test("a description is one line, cut at a word within 160 characters", () => {
   const cut = describe("slovo ".repeat(60)) ?? "";
   assert.ok(cut.length <= 160);
   assert.ok(cut.endsWith("slovo…"));
+});
+
+test("Sanity SEO wins only where it is filled in", () => {
+  assert.deepEqual(
+    applySeo(undefined, {
+      title: "Kontakty",
+      description: "Výchozí věta.",
+    }),
+    { title: "Kontakty", description: "Výchozí věta." },
+  );
+  assert.deepEqual(
+    applySeo(
+      { title: "  Napište nám  ", description: "  ", noindex: false },
+      { title: "Kontakty", description: "Výchozí věta." },
+    ),
+    { title: "Napište nám", description: "Výchozí věta." },
+  );
+  assert.deepEqual(
+    applySeo(
+      { description: "Partneři: {list}.", noindex: true },
+      {
+        title: "Partneři",
+        description: "Partneři: A.",
+        values: { list: "A, B" },
+      },
+    ),
+    {
+      title: "Partneři",
+      description: "Partneři: A, B.",
+      noindex: true,
+    },
+  );
+  assert.equal(
+    applySeo(
+      { description: "Bez {list}." },
+      { description: "Záloha.", values: { list: "" } },
+    ).description,
+    "Záloha.",
+  );
 });
 
 test("a sentence with an empty gap gives way to the default", () => {
@@ -240,6 +280,27 @@ test("the sitemap lists every language once, with hreflang, and leaves out the f
       ].join(""),
     ),
   );
+});
+
+test("a noindex document or route stays out of the sitemap", () => {
+  const entries = sitemapEntries(
+    {
+      tours: [
+        { slugs: { cs: "verejny" } },
+        { slugs: { cs: "skryty" }, noindex: true },
+      ],
+      albums: [],
+      posts: [{ lang: "cs", slug: "tajne", noindex: true }],
+      pages: [],
+      hiddenRoutes: ["siteMap"],
+    },
+    ["cs"],
+  );
+  const paths = entries.map((entry) => entry.path);
+  assert.ok(paths.includes("/navstivte-nas/prohlidky/verejny/"));
+  assert.ok(!paths.includes("/navstivte-nas/prohlidky/skryty/"));
+  assert.ok(!paths.includes("/aktuality/tajne/"));
+  assert.ok(!paths.includes("/mapa-stranek/"));
 });
 
 test("robots.txt welcomes AI crawlers and points to the sitemap", () => {

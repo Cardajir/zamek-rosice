@@ -9,6 +9,48 @@ export const SINGLETONS = [
   "visitInfo",
 ] as const;
 
+const ROUTE_SEO_PAGES = [
+  { title: "Prohlídkové okruhy", value: "tours" },
+  { title: "Vstupné a provozní doba", value: "admission" },
+  { title: "Kde nás najdete", value: "directions" },
+  { title: "Aktuality", value: "news" },
+  { title: "Fotogalerie", value: "gallery" },
+  { title: "Fotogalerie – Z akcí na zámku", value: "galleryEvents" },
+  { title: "Zámek v médiích", value: "media" },
+  { title: "Partneři zámku", value: "partners" },
+  { title: "Kontakty", value: "contact" },
+  { title: "Povinné a statutární informace", value: "statutory" },
+  { title: "Mapa stránek", value: "siteMap" },
+] as const;
+
+const routeTitle = Object.fromEntries(
+  ROUTE_SEO_PAGES.map(({ value, title }) => [value, title]),
+);
+
+/** SEO of one page that lives in code. The home page has its own document. */
+const routeSeoEntry = defineArrayMember({
+  name: "routeSeoEntry",
+  title: "Stránka",
+  type: "object",
+  fields: [
+    defineField({
+      name: "route",
+      title: "Stránka",
+      type: "string",
+      options: { list: [...ROUTE_SEO_PAGES] },
+      validation: (rule) => rule.required(),
+    }),
+    defineField({ name: "seo", title: "SEO", type: "seo" }),
+  ],
+  preview: {
+    select: { route: "route", title: "seo.metaTitle.cs" },
+    prepare: ({ route, title }) => ({
+      title: (route && routeTitle[route]) || route || "Stránka",
+      subtitle: title,
+    }),
+  },
+});
+
 export const siteSettings = defineType({
   name: "siteSettings",
   title: "Nastavení webu",
@@ -145,11 +187,46 @@ export const siteSettings = defineType({
         localized("label", "Popisek", "localizedString", { required: false }),
       ],
     }),
+    localized("siteName", "Název webu", "localizedString", {
+      required: false,
+      group: "seo",
+      description:
+        "Připojuje se za titulek stránky („Kontakty | Zámek Rosice“) a je název při sdílení. Když zůstane prázdný, použije se Zámek Rosice / Rosice Castle.",
+    }),
+    localized("ogImageAlt", "Popis výchozího obrázku", "localizedString", {
+      required: false,
+      group: "seo",
+      description:
+        "Popis obrázku, který se ukáže při sdílení odkazu, když stránka nemá vlastní. Čte ho čtečka obrazovky.",
+    }),
     defineField({
       name: "seo",
       title: "Výchozí SEO",
       type: "seo",
       group: "seo",
+      description:
+        "Platí, když stránka nemá vlastní titulek nebo popis. Titulek je celá věta a název webu se za něj nepřipojuje: dnes je to titulek úvodní stránky. Volba „Skrýt před vyhledávači“ se u výchozího SEO nepoužije.",
+    }),
+    defineField({
+      name: "routeSeo",
+      title: "SEO pevných stránek",
+      type: "array",
+      group: "seo",
+      description:
+        "Stránky, které jsou v kódu. Úvodní stránka má SEO u dokumentu Úvodní stránka. Prohlídka, album, aktualita a textová stránka mají vlastní SEO na svém dokumentu. V popisu lze nechat {list}, {address}, {phone}, {organisation} nebo {album}: web je doplní. Prázdné pole nechá výchozí text.",
+      of: [routeSeoEntry],
+      validation: (rule) =>
+        rule.custom((value) => {
+          const routes = ((value ?? []) as { route?: string }[])
+            .map((item) => item?.route)
+            .filter((item): item is string => Boolean(item));
+          const duplicate = routes.find(
+            (item, index) => routes.indexOf(item) !== index,
+          );
+          return duplicate
+            ? "Každá stránka může být v seznamu jen jednou."
+            : true;
+        }),
     }),
   ],
   preview: { prepare: () => ({ title: "Nastavení webu" }) },
@@ -307,7 +384,13 @@ export const homePage = defineType({
         defineField({ name: "link", title: "Odkaz", type: "link" }),
       ],
     }),
-    defineField({ name: "seo", title: "SEO", type: "seo" }),
+    defineField({
+      name: "seo",
+      title: "SEO",
+      type: "seo",
+      description:
+        "Titulek úvodní stránky se použije celý, název webu se za něj nepřipojuje. Když zůstane prázdný, platí výchozí SEO z nastavení webu.",
+    }),
   ],
   preview: { prepare: () => ({ title: "Úvodní stránka" }) },
 });

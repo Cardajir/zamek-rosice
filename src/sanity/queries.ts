@@ -1,9 +1,12 @@
 import { LANGS, type Lang } from "@/consts.ts";
 import { OPENING_2026 } from "@/data/opening-2026.ts";
 import { fallbackShell } from "@/data/shell.ts";
+import { ROUTES, type RouteId } from "@/i18n/routes.ts";
 import type { Closure, OpeningPeriod } from "@/utils/opening.ts";
+import type { StoredSeo } from "@/utils/seo.ts";
 import { query } from "./client.ts";
 import { resolveLink, type NavLink, type RawLink } from "./links.ts";
+import { stegaKey } from "./stega.ts";
 
 /* ------------------------------------------------------------ fragments -- */
 
@@ -17,6 +20,14 @@ export const IMAGE = `{
   "caption": ${text("caption")},
   credit,
   "focus": hotspot{ x, y }
+}`;
+
+/** A document's SEO in the language of the request. Empty fields stay empty. */
+export const SEO = `{
+  "title": ${text("metaTitle")},
+  "description": ${text("metaDescription")},
+  "image": ogImage${IMAGE},
+  noindex
 }`;
 
 /*
@@ -127,6 +138,16 @@ export interface Shell {
   cta?: { title: string; image?: Image; link?: NavLink };
   /** The photograph at the top of every subpage: the home page's hero, as the design has it. */
   pageHero?: Image;
+  /** The name appended to a page title and used as `og:site_name`, in this language. */
+  siteName?: string;
+  /** The site's name in every language, for structured data that names it once. */
+  siteNames?: Partial<Record<Lang, string>>;
+  /** Description of the picture shown when a page has none of its own. */
+  ogImageAlt?: string;
+  /** Title, description and picture used when a page sets none of its own. */
+  defaultSeo?: StoredSeo;
+  /** SEO of the pages that live in code, keyed by the route. */
+  routeSeo: Partial<Record<RouteId, StoredSeo>>;
 }
 
 const links = (raw: RawLink[] | null | undefined, lang: Lang): NavLink[] =>
@@ -152,6 +173,7 @@ interface RawShell {
   closures?: Closure[] | null;
   cta?: { title?: string; image?: Image; link?: RawLink } | null;
   pageHero?: Image | null;
+  routeSeo?: (StoredSeo & { route?: string | null })[] | null;
 }
 
 const SHELL = `{
@@ -160,7 +182,18 @@ const SHELL = `{
     street, postalCode, locality, phone, mobile, email, companyId,
     location{ lat, lng },
     socials[]{ network, url },
-    rating{ value, source, url, "label": ${text("label")} }
+    rating{ value, source, url, "label": ${text("label")} },
+    "siteName": ${text("siteName")},
+    "siteNames": siteName{ cs, en },
+    "ogImageAlt": ${text("ogImageAlt")},
+    "defaultSeo": seo${SEO}
+  },
+  "routeSeo": *[_id == "siteSettings"][0].routeSeo[]{
+    route,
+    "title": ${text("seo.metaTitle")},
+    "description": ${text("seo.metaDescription")},
+    "image": seo.ogImage${IMAGE},
+    noindex
   },
   "navigation": *[_id == "navigation"][0]{
     groups[]{ "label": ${text("label")}, items[]${LINK} },
@@ -195,6 +228,36 @@ function expand(periods: RawPeriod[] | undefined): OpeningPeriod[] {
       .filter((subject): subject is string => Boolean(subject))
       .map((subject) => ({ ...rule, subject })),
   );
+}
+
+/** Keep an SEO object only when an editor has filled something in. */
+function storedOf(raw?: StoredSeo | null): StoredSeo | undefined {
+  if (!raw) return undefined;
+  const title = raw.title?.trim() || undefined;
+  const description = raw.description?.trim() || undefined;
+  const image = raw.image?.url ? raw.image : undefined;
+  const noindex = raw.noindex === true ? true : undefined;
+  if (!title && !description && !image && !noindex) return undefined;
+  return { title, description, image, noindex };
+}
+
+function namesOf(
+  raw?: Partial<Record<Lang, string | null>> | null,
+): Shell["siteNames"] {
+  const cs = raw?.cs?.trim();
+  const en = raw?.en?.trim();
+  return { ...(cs ? { cs } : {}), ...(en ? { en } : {}) };
+}
+
+function routesOf(entries: RawShell["routeSeo"]): Shell["routeSeo"] {
+  const map: Shell["routeSeo"] = {};
+  for (const entry of entries ?? []) {
+    const route = entry?.route && stegaKey(entry.route);
+    if (!route || !(route in ROUTES)) continue;
+    const seo = storedOf(entry);
+    if (seo) map[route as RouteId] = seo;
+  }
+  return map;
 }
 
 /**
@@ -250,6 +313,11 @@ export async function getShell(lang: Lang): Promise<Shell> {
         }
       : fallback.cta,
     pageHero: raw.pageHero?.url ? raw.pageHero : undefined,
+    siteName: settings.siteName?.trim() || undefined,
+    siteNames: namesOf(settings.siteNames),
+    ogImageAlt: settings.ogImageAlt?.trim() || undefined,
+    defaultSeo: storedOf(settings.defaultSeo),
+    routeSeo: routesOf(raw.routeSeo),
   };
 }
 
@@ -288,6 +356,8 @@ export interface Home {
   quote?: { text: string; author?: string; date?: string };
   tours: TourCard[];
   posts: Post[];
+  /** The home page's own SEO. Empty fields fall back to the site defaults. */
+  seo?: StoredSeo;
 }
 
 interface RawHome {
@@ -302,6 +372,7 @@ interface RawHome {
       link?: RawLink;
     })[];
     quote?: Home["quote"];
+    seo?: StoredSeo | null;
   } | null;
   tours?: TourCard[];
   upcoming?: Post[];
@@ -322,7 +393,8 @@ const HOME = `{
       images[]${IMAGE},
       link${LINK}
     },
-    quote{ "text": ${text("text")}, "author": ${text("author")}, date }
+    quote{ "text": ${text("text")}, "author": ${text("author")}, date },
+    "seo": seo${SEO}
   },
   "tours": *[_type == "tour" && showOnHome == true] | order(order asc){
     "title": ${text("title")},
@@ -363,6 +435,7 @@ export async function getHome(lang: Lang): Promise<Home> {
       link: resolveLink(promo.link, lang),
     })),
     quote: home.quote?.text ? home.quote : undefined,
+    seo: storedOf(home.seo),
     tours: (raw.tours ?? []).map((tour) => ({
       ...tour,
       image: tour.image?.url ? tour.image : undefined,
@@ -380,11 +453,13 @@ export interface TextPage {
   slug: string;
   /** The same page in the other languages, for `hreflang`. */
   translations: { lang: Lang; slug: string; parent?: string }[];
+  seo?: StoredSeo;
 }
 
 const PAGE = `*[_type == "page" && language == $lang && slug.current == $slug
     && coalesce(parent, "none") == $parent][0]{
   title, perex, parent, "slug": slug.current,
+  "seo": seo${SEO},
   "translations": *[_type == "translation.metadata" && references(^._id)][0]
     .translations[]{ "lang": _key, "slug": value->slug.current, "parent": value->parent }
 }`;
@@ -399,6 +474,7 @@ export async function getPage(
   if (!page) return undefined;
   return {
     ...page,
+    seo: storedOf(page.seo),
     translations: (page.translations ?? []).filter((item) => item?.slug),
   };
 }
@@ -492,6 +568,7 @@ export interface PostDetail extends Post {
   eventStatus?: string;
   /** The same item in the other languages, for `hreflang`. */
   translations: { lang: string; slug: string }[];
+  seo?: StoredSeo;
 }
 
 const POST_DETAIL = `*[_type == "post" && language == $lang && slug.current == $slug][0]{
@@ -499,6 +576,7 @@ const POST_DETAIL = `*[_type == "post" && language == $lang && slug.current == $
   eventStart, eventEnd, eventPrice, eventTimeNote, eventPlace, eventTicketUrl, eventStatus,
   "image": image${IMAGE},
   "body": body${BODY},
+  "seo": seo${SEO},
   "translations": *[_type == "translation.metadata" && references(^._id)][0]
     .translations[]{ "lang": _key, "slug": value->slug.current }
 }`;
@@ -517,6 +595,7 @@ export async function getPost(
   return {
     ...post,
     image: post.image?.url ? post.image : undefined,
+    seo: storedOf(post.seo),
     translations: (post.translations ?? []).filter((item) => item?.slug),
   };
 }
@@ -528,6 +607,7 @@ export interface TourDetail extends TourCard {
   images: Image[];
   /** The tour's slug in every language, for `hreflang`. */
   slugs: Partial<Record<Lang, string>>;
+  seo?: StoredSeo;
 }
 
 const TOUR_FIELDS = `
@@ -556,7 +636,8 @@ const TOUR = `*[_type == "tour" && coalesce(slug[$lang].current, slug.cs.current
   ${TOUR_FIELDS},
   "body": coalesce(body[$lang], body.cs)${BODY},
   "images": images[]${IMAGE},
-  "slugs": { "cs": slug.cs.current, "en": slug.en.current }
+  "slugs": { "cs": slug.cs.current, "en": slug.en.current },
+  "seo": seo${SEO}
 }`;
 
 /** One tour by its slug in a language, or `undefined`. */
@@ -570,6 +651,7 @@ export async function getTour(
     ...tour,
     image: tour.image?.url ? tour.image : undefined,
     images: (tour.images ?? []).filter((image) => image?.url),
+    seo: storedOf(tour.seo),
   };
 }
 
@@ -585,17 +667,23 @@ export async function getNewsLanguages(): Promise<Lang[]> {
 
 /** Slugs per language, and when the document last changed. */
 export interface SitemapDocuments {
-  tours: { slugs: Partial<Record<Lang, string>>; updatedAt?: string }[];
+  tours: {
+    slugs: Partial<Record<Lang, string>>;
+    updatedAt?: string;
+    noindex?: boolean;
+  }[];
   albums: {
     slugs: Partial<Record<Lang, string>>;
     updatedAt?: string;
     /** `events` albums are not in the gallery's list, so none is its front page. */
     category?: "castle" | "events";
+    noindex?: boolean;
   }[];
   posts: {
     lang: string;
     slug: string;
     updatedAt?: string;
+    noindex?: boolean;
     translations?: { lang: string; slug?: string }[] | null;
   }[];
   pages: {
@@ -603,31 +691,38 @@ export interface SitemapDocuments {
     slug: string;
     parent?: string;
     updatedAt?: string;
+    noindex?: boolean;
     translations?: { lang: string; slug?: string; parent?: string }[] | null;
   }[];
+  /** Code routes an editor has asked search engines to skip. */
+  hiddenRoutes?: string[];
 }
 
 const SLUGS = `{ "cs": slug.cs.current, "en": slug.en.current }`;
 
 const SITEMAP = `{
   "tours": *[_type == "tour" && defined(slug.cs.current)] | order(order asc){
-    "slugs": ${SLUGS}, "updatedAt": _updatedAt
+    "slugs": ${SLUGS}, "updatedAt": _updatedAt, "noindex": seo.noindex == true
   },
   "albums": *[_type == "gallery" && (count(images) > 0
       || (category == "events" && count(videos) > 0))] | order(order asc){
     "slugs": ${SLUGS}, "updatedAt": _updatedAt,
-    "category": coalesce(category, "castle")
+    "category": coalesce(category, "castle"),
+    "noindex": seo.noindex == true
   },
   "posts": *[_type == "post" && defined(slug.current)] | order(publishedAt desc){
     "lang": language, "slug": slug.current, "updatedAt": _updatedAt,
+    "noindex": seo.noindex == true,
     "translations": *[_type == "translation.metadata" && references(^._id)][0]
       .translations[]{ "lang": _key, "slug": value->slug.current }
   },
   "pages": *[_type == "page" && defined(slug.current)]{
     "lang": language, "slug": slug.current, parent, "updatedAt": _updatedAt,
+    "noindex": seo.noindex == true,
     "translations": *[_type == "translation.metadata" && references(^._id)][0]
       .translations[]{ "lang": _key, "slug": value->slug.current, "parent": value->parent }
-  }
+  },
+  "hiddenRoutes": *[_id == "siteSettings"][0].routeSeo[seo.noindex == true].route
 }`;
 
 /** Every published tour, album, news item and text page, for the sitemap. */
@@ -638,6 +733,9 @@ export async function getSitemapDocuments(): Promise<SitemapDocuments> {
     albums: raw.albums ?? [],
     posts: raw.posts ?? [],
     pages: raw.pages ?? [],
+    hiddenRoutes: (raw.hiddenRoutes ?? []).filter((id): id is string =>
+      Boolean(id),
+    ),
   };
 }
 
@@ -649,6 +747,8 @@ export interface LlmsContent {
     parent?: string;
     slug: string;
     sections?: { body?: unknown[] }[] | null;
+    seoTitle?: string;
+    seoDescription?: string;
   }[];
   tours: {
     title: string;
@@ -662,8 +762,12 @@ export interface LlmsContent {
     free?: boolean;
     body?: unknown[];
     bodyEn?: unknown[];
+    seoTitle?: string;
+    seoTitleEn?: string;
+    seoDescription?: string;
+    seoDescriptionEn?: string;
   }[];
-  posts: Pick<
+  posts: (Pick<
     Post,
     | "title"
     | "slug"
@@ -672,25 +776,29 @@ export interface LlmsContent {
     | "publishedAt"
     | "eventStart"
     | "eventEnd"
-  >[];
+  > & { seoTitle?: string; seoDescription?: string })[];
 }
 
 const LLMS = `{
   "pages": *[_type == "page" && language == "cs" && defined(slug.current)]
     | order(parent asc, title asc){
     title, perex, parent, "slug": slug.current,
-    "sections": sections[_type == "sectionRichText"]{ body }
+    "sections": sections[_type == "sectionRichText"]{ body },
+    "seoTitle": seo.metaTitle.cs, "seoDescription": seo.metaDescription.cs
   },
   "tours": *[_type == "tour" && defined(slug.cs.current)] | order(order asc){
     "title": title.cs, "titleEn": title.en,
     "perex": perex.cs, "perexEn": perex.en,
     "slug": slug.cs.current, "slugEn": slug.en.current,
     kind, duration, free,
-    "body": body.cs, "bodyEn": body.en
+    "body": body.cs, "bodyEn": body.en,
+    "seoTitle": seo.metaTitle.cs, "seoTitleEn": seo.metaTitle.en,
+    "seoDescription": seo.metaDescription.cs, "seoDescriptionEn": seo.metaDescription.en
   },
   "posts": *[_type == "post" && language == "cs" && defined(slug.current)]
     | order(publishedAt desc)[0...20]{
-    title, "slug": slug.current, kind, perex, publishedAt, eventStart, eventEnd
+    title, "slug": slug.current, kind, perex, publishedAt, eventStart, eventEnd,
+    "seoTitle": seo.metaTitle.cs, "seoDescription": seo.metaDescription.cs
   }
 }`;
 

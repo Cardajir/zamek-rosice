@@ -7,12 +7,16 @@ import { DEFAULT_LANG } from "@/consts.ts";
 import { alternates } from "@/i18n/routes.ts";
 import { ui } from "@/i18n/ui.ts";
 import { getPartners, type Partner } from "@/sanity/page-queries.ts";
-import { fillIn, listOf } from "@/utils/seo.ts";
+import { shellFor } from "@/sanity/queries.ts";
+import { applySeo, fillIn, listOf } from "@/utils/seo.ts";
 
 const lang = Astro.locals.lang ?? DEFAULT_LANG;
 const t = ui(lang);
 
-const partners = await getPartners(lang);
+const [partners, shell] = await Promise.all([
+  getPartners(lang),
+  shellFor(Astro.locals),
+]);
 
 const isWeb = (url?: string): url is string => /^https?:\/\//.test(url ?? "");
 const host = (url: string) => new URL(url).hostname.replace(/^www\./, "");
@@ -23,9 +27,12 @@ const about = ({ description, url }: Partner) =>
 ---
 
 <Layout
-  title={t.partnersTitle}
-  description={fillIn(t.metaPartners, {
-    list: listOf(partners.map((partner) => partner.name)),
+  {...applySeo(shell.routeSeo.partners, {
+    title: t.partnersTitle,
+    description: fillIn(t.metaPartners, {
+      list: listOf(partners.map((partner) => partner.name)),
+    }),
+    values: { list: listOf(partners.map((partner) => partner.name)) },
   })}
   alternates={alternates("partners")}
 >

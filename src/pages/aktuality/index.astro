@@ -8,14 +8,16 @@ import EventsMain from "@/components/content/EventsMain.astro";
 import { DEFAULT_LANG, SITE_TIME_ZONE } from "@/consts.ts";
 import { alternates } from "@/i18n/routes.ts";
 import { ui } from "@/i18n/ui.ts";
-import { getNews, getNewsLanguages } from "@/sanity/queries.ts";
+import { getNews, getNewsLanguages, shellFor } from "@/sanity/queries.ts";
+import { applySeo } from "@/utils/seo.ts";
 
 const lang = Astro.locals.lang ?? DEFAULT_LANG;
 const t = ui(lang);
 
-const [news, languages] = await Promise.all([
+const [news, languages, shell] = await Promise.all([
   getNews(lang),
   getNewsLanguages(),
+  shellFor(Astro.locals),
 ]);
 
 const featured = news.featured ? [news.featured] : [];
@@ -45,10 +47,12 @@ const ARCHIVE_PAGE_SIZE = 3;
 ---
 
 <Layout
-  title={t.news}
-  description={t.metaNews}
+  {...applySeo(shell.routeSeo.news, {
+    title: t.news,
+    description: t.metaNews,
+  })}
   pageType="CollectionPage"
-  noindex={empty || undefined}
+  noindex={empty || shell.routeSeo.news?.noindex || undefined}
   alternates={versions}
 >
   <!-- Photograph and title -->

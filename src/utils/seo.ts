@@ -222,6 +222,56 @@ export function sanitySocialImage(
   };
 }
 
+/** SEO an editor wrote on a document, or on a code page in the site settings. */
+export interface StoredSeo {
+  title?: string | null;
+  description?: string | null;
+  image?: Parameters<typeof sanitySocialImage>[0];
+  noindex?: boolean | null;
+}
+
+const written = (value?: string | null) => {
+  const text = value?.trim();
+  return text || undefined;
+};
+
+/**
+ * The Studio's SEO where a field is filled in, and the page's own title,
+ * description and picture where it is still empty. `{name}` gaps in the
+ * Studio text are filled from `values`; a gap with nothing to put in it
+ * leaves the page's own sentence in place.
+ */
+export function applySeo(
+  stored: StoredSeo | null | undefined,
+  fallback: {
+    title?: string;
+    description?: string;
+    image?: SocialImage;
+    values?: Record<string, string | undefined>;
+  } = {},
+): {
+  title?: string;
+  description?: string;
+  image?: SocialImage;
+  noindex?: boolean;
+} {
+  const fromStudio = (value?: string | null) => {
+    const text = written(value);
+    if (!text) return undefined;
+    if (!fallback.values || !/\{[A-Za-z0-9_]+\}/.test(text)) return text;
+    return fillIn(text, fallback.values);
+  };
+  const title = fromStudio(stored?.title) ?? fallback.title;
+  const description = fromStudio(stored?.description) ?? fallback.description;
+  const image = sanitySocialImage(stored?.image) ?? fallback.image;
+  return {
+    ...(title ? { title } : {}),
+    ...(description ? { description } : {}),
+    ...(image ? { image } : {}),
+    ...(stored?.noindex ? { noindex: true } : {}),
+  };
+}
+
 /* ------------------------------------------------------ structured data -- */
 
 export type Node = Record<string, unknown>;
@@ -825,25 +875,29 @@ export function sitemapEntries(
     }
   };
 
+  const hidden = new Set(documents.hiddenRoutes ?? []);
   for (const id of Object.keys(ROUTES) as RouteId[]) {
+    if (hidden.has(id)) continue;
     const versions = alternates(id).filter(
       (item) => id !== "news" || newsLanguages.includes(item.lang),
     );
     add(versions);
   }
   for (const tour of documents.tours) {
+    if (tour.noindex) continue;
     if (tour.slugs.cs) add(alternates("tours", tour.slugs), tour.updatedAt);
   }
   const front = documents.albums.find(
     (album) => stegaKey(album.category) !== "events",
   );
   for (const album of documents.albums) {
+    if (album.noindex) continue;
     if (album !== front && album.slugs.cs) {
       add(alternates("gallery", album.slugs), album.updatedAt);
     }
   }
   for (const post of documents.posts) {
-    if (!isLang(post.lang)) continue;
+    if (post.noindex || !isLang(post.lang)) continue;
     const others = (post.translations ?? []).flatMap((item) =>
       isLang(item.lang) && item.slug && item.lang !== post.lang
         ? [{ lang: item.lang, path: routePath("news", item.lang, item.slug) }]
@@ -860,7 +914,7 @@ export function sitemapEntries(
     });
   }
   for (const page of documents.pages) {
-    if (!isLang(page.lang)) continue;
+    if (page.noindex || !isLang(page.lang)) continue;
     const own = {
       lang: page.lang,
       path: pagePath(page.parent, page.slug, page.lang),

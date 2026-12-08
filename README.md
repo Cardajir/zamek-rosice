@@ -14,6 +14,7 @@ npm run dev
 - Náhled konceptů ze Studia potřebuje `SANITY_API_READ_TOKEN` a `PREVIEW_SECRET` v `.dev.vars` (necommituje se).
 - Kontaktní formulář posílá na `/api/contact`. E-mail odejde, až budou nastavené `RESEND_API_KEY` a `CONTACT_FROM`; ochranu Turnstile zapínají `PUBLIC_TURNSTILE_SITE_KEY` a `TURNSTILE_SECRET_KEY`. Cílová adresa je v Sanity (Nastavení webu).
 - `npm run seed` – doplní do datasetu výchozí obsah, který v něm chybí; `npm run seed -- --replace` přepíše i to, co mezitím změnila migrace nebo editor.
+- `npm run seo:seed` – doplní chybějící SEO (`scripts/seed-seo.json`) přes setIfMissing, existující hodnoty ani koncepty nepřepíše. Viz [scripts/seed-seo.md](scripts/seed-seo.md).
 - `npm run migrate` – převede obsah starého webu zamek-rosice.cz do Sanity; `-- --dry` jen vypíše, co by udělal.
 - Pravidla pro stavbu stránek a komponent: [LUMOS.md](LUMOS.md), [AGENTS.md](AGENTS.md).
 

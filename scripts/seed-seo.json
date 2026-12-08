@@ -1,0 +1,234 @@
+{
+  "patches": [
+    {
+      "id": "siteSettings",
+      "setIfMissing": {
+        "siteName._type": "localizedString",
+        "siteName.cs": "Zámek Rosice",
+        "siteName.en": "Rosice Castle",
+        "ogImageAlt._type": "localizedString",
+        "ogImageAlt.cs": "Průčelí zámku Rosice",
+        "ogImageAlt.en": "The front of Rosice Castle",
+        "seo._type": "seo",
+        "seo.metaTitle._type": "localizedString",
+        "seo.metaTitle.cs": "Zámek Rosice – renesanční zámek nedaleko Brna",
+        "seo.metaTitle.en": "Rosice Castle – a Renaissance castle near Brno",
+        "seo.metaDescription._type": "localizedText",
+        "seo.metaDescription.cs": "Žerotínská renesanční perla nedaleko Brna. Prohlídkové okruhy, stálé výstavy, zámecká zahrada, svatby a pronájmy na zámku Rosice.",
+        "seo.metaDescription.en": "A Renaissance jewel of the Žerotín family near Brno. Guided tours, permanent exhibitions, the castle garden, weddings and venue hire at Rosice Castle."
+      },
+      "routeSeo": [
+        {
+          "_key": "tours",
+          "_type": "routeSeoEntry",
+          "route": "tours",
+          "seo": {
+            "_type": "seo",
+            "metaTitle": {
+              "_type": "localizedString",
+              "cs": "Prohlídkové okruhy",
+              "en": "Guided tours"
+            },
+            "metaDescription": {
+              "_type": "localizedText",
+              "cs": "Prohlídkové okruhy a stálé výstavy na zámku Rosice u Brna: {list}.",
+              "en": "Guided tours and permanent exhibitions at Rosice Castle near Brno: {list}."
+            }
+          }
+        },
+        {
+          "_key": "admission",
+          "_type": "routeSeoEntry",
+          "route": "admission",
+          "seo": {
+            "_type": "seo",
+            "metaTitle": {
+              "_type": "localizedString",
+              "cs": "Vstupné a provozní doba",
+              "en": "Admission and opening hours"
+            },
+            "metaDescription": {
+              "_type": "localizedText",
+              "cs": "Vstupné a otevírací doba zámku Rosice: ceny prohlídkových okruhů a výstav, rodinné a skupinové vstupné, otevírací doba v sezóně a mimořádné uzavírky.",
+              "en": "Admission and opening hours of Rosice Castle: prices of the guided tours and exhibitions, family and group tickets, seasonal opening hours and closures."
+            }
+          }
+        },
+        {
+          "_key": "directions",
+          "_type": "routeSeoEntry",
+          "route": "directions",
+          "seo": {
+            "_type": "seo",
+            "metaTitle": {
+              "_type": "localizedString",
+              "cs": "Kde nás najdete",
+              "en": "Getting here"
+            },
+            "metaDescription": {
+              "_type": "localizedText",
+              "cs": "Kde najdete zámek Rosice, asi 20 km západně od Brna: {address}. Jak k nám dojet autem, vlakem nebo autobusem a GPS souřadnice zámku.",
+              "en": "Where to find Rosice Castle, about 20 km west of Brno: {address}. Getting here by car, train or bus, and the castle's GPS coordinates."
+            }
+          }
+        },
+        {
+          "_key": "news",
+          "_type": "routeSeoEntry",
+          "route": "news",
+          "seo": {
+            "_type": "seo",
+            "metaTitle": {
+              "_type": "localizedString",
+              "cs": "Aktuality",
+              "en": "News"
+            },
+            "metaDescription": {
+              "_type": "localizedText",
+              "cs": "Aktuality a akce zámku Rosice u Brna: nadcházející akce a výstavy, novinky ze zámku, informace pro návštěvníky a archiv již proběhlých akcí.",
+              "en": "News and events at Rosice Castle near Brno: upcoming events and exhibitions, news from the castle, visitor information and an archive of past events."
+            }
+          }
+        },
+        {
+          "_key": "gallery",
+          "_type": "routeSeoEntry",
+          "route": "gallery",
+          "seo": {
+            "_type": "seo",
+            "metaTitle": {
+              "_type": "localizedString",
+              "cs": "Fotogalerie",
+              "en": "Photo gallery"
+            },
+            "metaDescription": {
+              "_type": "localizedText",
+              "cs": "Fotogalerie zámku Rosice u Brna: {list}.",
+              "en": "Photo gallery of Rosice Castle near Brno: {list}."
+            }
+          }
+        },
+        {
+          "_key": "galleryEvents",
+          "_type": "routeSeoEntry",
+          "route": "galleryEvents",
+          "seo": {
+            "_type": "seo",
+            "metaTitle": {
+              "_type": "localizedString",
+              "cs": "Z akcí na zámku – Fotogalerie",
+              "en": "Events at the castle – Photo gallery"
+            },
+            "metaDescription": {
+              "_type": "localizedText",
+              "cs": "Fotografie a videa z koncertů, výstav a dalších akcí na zámku Rosice u Brna.",
+              "en": "Photographs and videos from concerts, exhibitions and other events at Rosice Castle near Brno."
+            }
+          }
+        },
+        {
+          "_key": "media",
+          "_type": "routeSeoEntry",
+          "route": "media",
+          "seo": {
+            "_type": "seo",
+            "metaTitle": {
+              "_type": "localizedString",
+              "cs": "Zámek v médiích",
+              "en": "The castle in the media"
+            },
+            "metaDescription": {
+              "_type": "localizedText",
+              "cs": "Zámek Rosice v médiích – co o zámku napsali, natočili nebo řekli: {list}.",
+              "en": "Rosice Castle in the media – what has been written, filmed and said about the castle: {list}."
+            }
+          }
+        },
+        {
+          "_key": "partners",
+          "_type": "routeSeoEntry",
+          "route": "partners",
+          "seo": {
+            "_type": "seo",
+            "metaTitle": {
+              "_type": "localizedString",
+              "cs": "Partneři zámku",
+              "en": "Partners of the castle"
+            },
+            "metaDescription": {
+              "_type": "localizedText",
+              "cs": "Partneři zámku Rosice: {list}.",
+              "en": "Partners of Rosice Castle: {list}."
+            }
+          }
+        },
+        {
+          "_key": "contact",
+          "_type": "routeSeoEntry",
+          "route": "contact",
+          "seo": {
+            "_type": "seo",
+            "metaTitle": {
+              "_type": "localizedString",
+              "cs": "Kontakty",
+              "en": "Contacts"
+            },
+            "metaDescription": {
+              "_type": "localizedText",
+              "cs": "Kontakty na zámek Rosice: {address}, telefon {phone}, e-mail, kontaktní osoby správy zámku a kontaktní formulář.",
+              "en": "Contact Rosice Castle: {address}, telephone {phone}, e-mail, the castle administration's contact persons and a contact form."
+            }
+          }
+        },
+        {
+          "_key": "statutory",
+          "_type": "routeSeoEntry",
+          "route": "statutory",
+          "seo": {
+            "_type": "seo",
+            "metaTitle": {
+              "_type": "localizedString",
+              "cs": "Povinné a statutární informace",
+              "en": "Statutory and mandatory information"
+            },
+            "metaDescription": {
+              "_type": "localizedText",
+              "cs": "Povinné a statutární informace – {organisation}: sídlo, IČ, bankovní spojení, rozpočty, závěrečné zprávy a další dokumenty.",
+              "en": "Statutory information – {organisation}: registered office, company ID, bank account, budgets and annual reports."
+            }
+          }
+        },
+        {
+          "_key": "siteMap",
+          "_type": "routeSeoEntry",
+          "route": "siteMap",
+          "seo": {
+            "_type": "seo",
+            "metaTitle": {
+              "_type": "localizedString",
+              "cs": "Mapa stránek",
+              "en": "Site map"
+            },
+            "metaDescription": {
+              "_type": "localizedText",
+              "cs": "Mapa stránek webu zámku Rosice: prohlídkové okruhy, vstupné a otevírací doba, akce a pronájmy, historie zámku, fotogalerie, kontakty a povinné informace.",
+              "en": "Site map of the Rosice Castle website: guided tours, admission and opening hours, events and venue hire, the castle's history, photo gallery and contacts."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "homePage",
+      "setIfMissing": {
+        "seo._type": "seo",
+        "seo.metaTitle._type": "localizedString",
+        "seo.metaTitle.cs": "Zámek Rosice – renesanční zámek nedaleko Brna",
+        "seo.metaTitle.en": "Rosice Castle – a Renaissance castle near Brno",
+        "seo.metaDescription._type": "localizedText",
+        "seo.metaDescription.cs": "Žerotínská renesanční perla nedaleko Brna. Prohlídkové okruhy, stálé výstavy, zámecká zahrada, svatby a pronájmy na zámku Rosice.",
+        "seo.metaDescription.en": "A Renaissance jewel of the Žerotín family near Brno. Guided tours, permanent exhibitions, the castle garden, weddings and venue hire at Rosice Castle."
+      }
+    }
+  ]
+}

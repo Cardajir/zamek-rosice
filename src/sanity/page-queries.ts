@@ -4,7 +4,8 @@ import { pagePath } from "@/i18n/pages.ts";
 import type { LabelledPeriod } from "@/utils/hours.ts";
 import { parseVideo } from "@/utils/video.ts";
 import { query } from "./client.ts";
-import { IMAGE, text, type Image, type NavLink } from "./queries.ts";
+import type { StoredSeo } from "@/utils/seo.ts";
+import { IMAGE, SEO, text, type Image, type NavLink } from "./queries.ts";
 
 /* Queries for the pages that live in code and read structured documents. */
 
@@ -156,6 +157,7 @@ export interface AlbumDetail {
   videos: AlbumVideo[];
   /** The album's slug in every language, for `hreflang`. */
   slugs: Partial<Record<Lang, string>>;
+  seo?: StoredSeo;
 }
 
 export interface EventAlbum {
@@ -210,7 +212,8 @@ const ALBUM = `*[_type == "gallery"
   eventDate,
   "images": images[]${PHOTO},
   "videos": videos[]{ url, "title": ${text("title")} },
-  "slugs": { "cs": slug.cs.current, "en": slug.en.current }
+  "slugs": { "cs": slug.cs.current, "en": slug.en.current },
+  "seo": seo${SEO}
 }`;
 
 /** One album by its slug in a language, or `undefined`. */
