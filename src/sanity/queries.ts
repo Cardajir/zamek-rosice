@@ -34,19 +34,18 @@ export const SEO = `{
  * A link as stored, with what is needed to turn its target into an address.
  * Pages and news have one document per language: the reference points at the
  * Czech one and the translation is looked up through the plugin's metadata.
+ *
+ * `reference->` under the drafts perspective can come back empty when the
+ * target has no draft of its own. Take a draft only when it actually has an
+ * address; otherwise the published document. A page stores `slug.current`,
+ * a tour or album stores `slug[lang].current`: either shape has to work,
+ * without asking `_type` first (that check is what dropped page links).
  */
 const LINK = `{
   "label": ${text("label")},
   kind,
   route,
   url,
-  /*
-   * \`reference->\` under the drafts perspective can come back empty when the
-   * target has no draft of its own. Take a draft only when it actually has an
-   * address; otherwise the published document. A page stores \`slug.current\`,
-   * a tour or album stores \`slug[lang].current\`: either shape has to work,
-   * without asking \`_type\` first (that check is what dropped page links).
-   */
   "target": coalesce(
     *[_id == "drafts." + ^.reference._ref && (defined(slug.current) || defined(slug.cs.current))][0],
     *[_id == ^.reference._ref][0]
