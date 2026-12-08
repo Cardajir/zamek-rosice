@@ -1,10 +1,12 @@
 import { LANGS, type Lang } from "@/consts.ts";
 import { OPENING_2026 } from "@/data/opening-2026.ts";
 import { fallbackShell } from "@/data/shell.ts";
+import { ROUTES, type RouteId } from "@/i18n/routes.ts";
 import type { Closure, OpeningPeriod } from "@/utils/opening.ts";
 import type { StoredSeo } from "@/utils/seo.ts";
 import { query } from "./client.ts";
 import { resolveLink, type NavLink, type RawLink } from "./links.ts";
+import { stegaKey } from "./stega.ts";
 
 /* ------------------------------------------------------------ fragments -- */
 
@@ -250,9 +252,10 @@ function namesOf(
 function routesOf(entries: RawShell["routeSeo"]): Shell["routeSeo"] {
   const map: Shell["routeSeo"] = {};
   for (const entry of entries ?? []) {
-    if (!entry?.route || !isRoute(entry.route)) continue;
+    const route = entry?.route && stegaKey(entry.route);
+    if (!route || !(route in ROUTES)) continue;
     const seo = storedOf(entry);
-    if (seo) map[entry.route] = seo;
+    if (seo) map[route as RouteId] = seo;
   }
   return map;
 }
