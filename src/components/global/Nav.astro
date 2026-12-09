@@ -751,6 +751,7 @@ const socials = shell.socials.flatMap(({ network, url }) => {
       }
 
       .nav_group_button > .nav_group_arrow.icon {
+        /* em, so the arrow stays in proportion with the label. */
         --_size: 1.0556em;
         aspect-ratio: 1 / 1;
       }
@@ -763,7 +764,8 @@ const socials = shell.socials.flatMap(({ network, url }) => {
         gap: 0.66em;
         font-family: var(--primary-family);
         font-weight: var(--primary-semibold);
-        font-size: var(--text-main);
+        /* A fifth under body copy, so the names keep air between them. */
+        font-size: calc(var(--text-main) * 0.8);
         letter-spacing: var(--letter-spacing-snug);
         white-space: nowrap;
         transition: color var(--hover-duration) var(--hover-ease);

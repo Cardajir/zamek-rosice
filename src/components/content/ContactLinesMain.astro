@@ -14,11 +14,41 @@ interface Props {
   class?: string;
 }
 
-const { render = true, shell, size = "default", class: className } = Astro.props;
+const {
+  render = true,
+  shell,
+  size = "default",
+  class: className,
+} = Astro.props;
 
 const t = ui(Astro.locals.lang ?? DEFAULT_LANG);
 const tel = (value: string) => `tel:${value.replace(/[^\d+]/g, "")}`;
-const shown = shell.mobile || shell.phone || shell.email;
+
+/*
+ * Prefixes ("M:", "T:") are UI copy. The numbers and the address come from
+ * the shell, one field each, not as a single line. "M:" is wider than "T:"
+ * in the serif, so every prefix is stacked in one cell: the cell takes the
+ * widest, and the "(" of each number starts in the same place. The space
+ * after the colon stays in that cell, so the wider prefix looks as it did.
+ */
+const phoneLines = [
+  shell.mobile
+    ? {
+        href: tel(shell.mobile),
+        label: `${t.mobileShort}: `,
+        value: formatPhone(shell.mobile),
+      }
+    : undefined,
+  shell.phone
+    ? {
+        href: tel(shell.phone),
+        label: `${t.phoneShort}: `,
+        value: formatPhone(shell.phone),
+      }
+    : undefined,
+].filter((line) => line != null);
+
+const shown = phoneLines.length > 0 || shell.email;
 ---
 
 {render && shown && (
@@ -29,20 +59,21 @@ const shown = shell.mobile || shell.phone || shell.email;
       className,
     ]}
   >
-    {shell.mobile && (
-      <a class="contact-lines_link" href={tel(shell.mobile)}>
-        <span class="link-underline">
-          {t.mobileShort}: {formatPhone(shell.mobile)}
+    {phoneLines.map((line) => (
+      <a class="contact-lines_link" href={line.href}>
+        <span class="link-underline contact-lines_line">
+          <span class="contact-lines_label">
+            <span class="contact-lines_label_text">{line.label}</span>
+            {phoneLines.map((item) => (
+              <span class="contact-lines_label_sizer" aria-hidden="true">
+                {item.label}
+              </span>
+            ))}
+          </span>
+          <span class="contact-lines_value">{line.value}</span>
         </span>
       </a>
-    )}
-    {shell.phone && (
-      <a class="contact-lines_link" href={tel(shell.phone)}>
-        <span class="link-underline">
-          {t.phoneShort}: {formatPhone(shell.phone)}
-        </span>
-      </a>
-    )}
+    ))}
     {shell.email && (
       <a class="contact-lines_link" href={`mailto:${shell.email}`}>
         <span class="link-underline">{shell.email}</span>
@@ -68,8 +99,35 @@ const shown = shell.mobile || shell.phone || shell.email;
     }
 
     .contact-lines_link {
+      max-width: 100%;
       text-decoration: none;
       overflow-wrap: anywhere;
+    }
+
+    /* Label column, then the number. The number may break; the prefix does not. */
+    .contact-lines_line {
+      display: inline-grid;
+      grid-template-columns: max-content minmax(0, max-content);
+      max-width: 100%;
+    }
+
+    .contact-lines_label {
+      display: inline-grid;
+      justify-items: start;
+      white-space: pre;
+    }
+
+    .contact-lines_label > span {
+      grid-area: 1 / 1;
+    }
+
+    .contact-lines_label_sizer {
+      visibility: hidden;
+      user-select: none;
+    }
+
+    .contact-lines_value {
+      min-width: 0;
     }
   }
 </style>
