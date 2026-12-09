@@ -6,7 +6,7 @@ import InfoListMain from "@/components/content/InfoListMain.astro";
 import { DEFAULT_LANG } from "@/consts.ts";
 import { alternates } from "@/i18n/routes.ts";
 import { ui } from "@/i18n/ui.ts";
-import { getPartners, type Partner } from "@/sanity/page-queries.ts";
+import { getPartners } from "@/sanity/page-queries.ts";
 import { shellFor } from "@/sanity/queries.ts";
 import { applySeo, fillIn, listOf } from "@/utils/seo.ts";
 
@@ -19,11 +19,6 @@ const [partners, shell] = await Promise.all([
 ]);
 
 const isWeb = (url?: string): url is string => /^https?:\/\//.test(url ?? "");
-const host = (url: string) => new URL(url).hostname.replace(/^www\./, "");
-
-/* What the partner does, and where it lives on the web. */
-const about = ({ description, url }: Partner) =>
-  [description, isWeb(url) && host(url)].filter(Boolean).join(" · ") || "–";
 ---
 
 <Layout
@@ -52,7 +47,7 @@ const about = ({ description, url }: Partner) =>
         label: partner.name,
         href: isWeb(partner.url) ? partner.url : undefined,
         external: true,
-        lines: [{ text: about(partner), logo: partner.logo }],
+        lines: [{ text: partner.description, logo: partner.logo }],
       }))}
     />
   </Section>

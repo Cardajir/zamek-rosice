@@ -37,6 +37,12 @@ interface Props {
 
 const { render = true, rows, class: className } = Astro.props;
 
+const hasText = (text?: string) => Boolean(text?.trim());
+
+/* A blank line — no words and nothing beside them — would only add space. */
+const showsLine = (line: Line) =>
+  hasText(line.text) || Boolean(line.aside || line.logo || line.value);
+
 const shown = rows.filter((row) => row.label && row.lines.length > 0);
 ---
 
@@ -57,9 +63,11 @@ const shown = rows.filter((row) => row.label && row.lines.length > 0);
             row.label
           )}
         </dt>
-        {row.lines.map((line) => (
+        {row.lines.filter(showsLine).map((line) => (
           <dd class="info-list_line">
-            <span class="info-list_text">{line.text}</span>
+            {hasText(line.text) && (
+              <span class="info-list_text">{line.text}</span>
+            )}
             {line.aside && <span class="info-list_aside">{line.aside}</span>}
             {line.logo && (
               <img
@@ -205,9 +213,10 @@ const shown = rows.filter((row) => row.label && row.lines.length > 0);
       object-position: right center;
     }
 
-    /* A price: plain on a phone, bold beside the wider table. */
+    /* A price at the end of the line: plain on a phone, bold beside the wider table. */
     .info-list_value {
       flex: none;
+      margin-inline-start: auto;
       white-space: nowrap;
       @media (width >= 48rem) {
         font-weight: var(--primary-bold);
