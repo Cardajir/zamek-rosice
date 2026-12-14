@@ -5,7 +5,7 @@ import PageHeroMain from "@/components/content/PageHeroMain.astro";
 import Ornament from "@/components/media/Ornament.astro";
 import ContentWrapper from "@/components/wrapper/ContentWrapper.astro";
 import EventsMain from "@/components/content/EventsMain.astro";
-import { DEFAULT_LANG, SITE_TIME_ZONE } from "@/consts.ts";
+import { DEFAULT_LANG } from "@/consts.ts";
 import { alternates } from "@/i18n/routes.ts";
 import { ui } from "@/i18n/ui.ts";
 import { getNews, getNewsLanguages, shellFor } from "@/sanity/queries.ts";
@@ -22,15 +22,12 @@ const [news, languages, shell] = await Promise.all([
 
 const featured = news.featured ? [news.featured] : [];
 const pinned = new Set(featured.map((post) => post.slug));
+const articles = news.news.filter((post) => !pinned.has(post.slug));
 const upcoming = news.upcoming.filter((post) => !pinned.has(post.slug));
-const archive = news.archive.filter((post) => !pinned.has(post.slug));
-/* The pinned item's heading names this year's season, as the design does. */
-const season = new Intl.DateTimeFormat("en", {
-  year: "numeric",
-  timeZone: SITE_TIME_ZONE,
-}).format(new Date());
+const archive = news.past.filter((post) => !pinned.has(post.slug));
 
-const empty = featured.length + upcoming.length + archive.length === 0;
+const empty =
+  featured.length + articles.length + upcoming.length + archive.length === 0;
 
 /*
  * News is written per language. A language with none yet shows only a note,
@@ -47,17 +44,22 @@ const ARCHIVE_PAGE_SIZE = 3;
 ---
 
 <Layout
-  {...applySeo(shell.routeSeo.news, {
-    title: t.news,
-    description: t.metaNews,
-  })}
+  {...applySeo(
+    shell.routeSeo.news
+      ? { ...shell.routeSeo.news, title: t.newsPage }
+      : undefined,
+    {
+      title: t.newsPage,
+      description: t.metaNews,
+    },
+  )}
   pageType="CollectionPage"
   noindex={empty || shell.routeSeo.news?.noindex || undefined}
   alternates={versions}
 >
   <!-- Photograph and title -->
   <Section paddingTop="none" paddingBottom="none">
-    <PageHeroMain title={t.news} />
+    <PageHeroMain title={t.newsPage} />
   </Section>
 
   <!-- Pinned item -->
@@ -72,15 +74,26 @@ const ARCHIVE_PAGE_SIZE = 3;
     </div>
     <EventsMain
       posts={featured}
-      heading={`${t.lastMinute} ${season}!`}
+      heading={t.importantEvent}
       headingTag="h3"
       variant="featured"
     />
   </Section>
 
+  <!-- News. These stay until an editor deletes them. -->
+  <Section
+    render={articles.length > 0}
+    paddingTop={featured.length > 0 ? "none" : "medium"}
+    paddingBottom="large"
+    data-stacki-key="kn3ws6section0akt"
+  >
+    <EventsMain posts={articles} heading={t.news} pageSize={PAGE_SIZE} />
+  </Section>
+
   <!-- Upcoming events -->
   <Section
     render={upcoming.length > 0}
+    paddingTop={featured.length + articles.length > 0 ? "none" : "medium"}
     paddingBottom="large"
     data-stacki-key="k7d195t3t3ixh"
   >

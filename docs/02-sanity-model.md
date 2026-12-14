@@ -28,7 +28,7 @@ Každý je jeden dokument s pevným ID, texty v lokalizovaných polích.
 | Název | Typ ve Studiu | Hlavní pole | Reference |
 | --- | --- | --- | --- |
 | `page` | Stránka | `language`, titulek, slug, perex, hlavní obrázek, `sections[]`, SEO | sekce odkazují na ostatní typy |
-| `post` | Aktualita / akce | `language`, `kind` (`news`, `event`), titulek, slug, datum zveřejnění, obrázek, perex (max 300), tělo, `featured`, pole akce (`eventStart`, `eventEnd`, `eventTimeNote`, `eventPlace`, `eventPrice`, `eventTicketUrl`, `eventStatus`), SEO | `venue` (místo akce, volitelně) |
+| `post` | Aktualita / akce | `language`, `kind` (`news`, `event`), titulek, slug, datum zveřejnění, obrázek, perex (max 300), tělo, `featured` (nejvýš jeden publikovaný dokument na jazyk), pole akce (`eventStart` a `eventEnd` jsou `datetime` včetně času, dále `eventTimeNote`, `eventPlace`, `eventPrice`, `eventTicketUrl`, `eventStatus`), SEO | `venue` (místo akce, volitelně) |
 | `tour` | Prohlídka / expozice | Titulek, slug, druh (okruh, stálá výstava, venkovní), štítek nad nadpisem, perex, text, délka (min–max minut nebo „není omezená“), zdarma, obrázky, pořadí, zobrazit na úvodu, SEO | `gallery` |
 | `ticketList` | Ceník | Název, úvodní text, platí pro, řádky (štítek, podmínka, ceny[], jednotka), poznámka, pořadí, `showInStatusBar` | `tour[]`, `venue[]` |
 | `openingPeriod` | Provozní doba (období) | Štítek, `kind` (`regular`, `exception`), platí pro, od–do, dny, zavřeno, otevřeno od–do, poslední vstup, `startRule` + `startTimes[]`, poznámka, `priority` | `tour[]`, `venue[]` |

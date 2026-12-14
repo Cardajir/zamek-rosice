@@ -30,7 +30,7 @@ Revidováno 10. 11. 2026. Otázky označené VYŘEŠENO mají odpověď v [decis
 23. Chybí mobilní a tabletové frames (detail prohlídky, Kde nás najdete, detail aktuality, kontakty) a přepínač jazyků; požádat designera, nebo odvodit podle existujících mobilních frames a schválit. Interakce a stavy (hover, focus, chyba formuláře) v návrhu nejsou a prototyp je prázdný.
 24. Nově: mobilní frame Vstupné a provozní doba (4113:21044) je neúplný, končí první skupinou cen. Dokreslit, nebo odvodit z desktopu.
 25. Nově: překlad urgentních aktualit. Rozhodnuto, že český příspěvek jde publikovat hned (rozhodnutí 7). Potvrdit, že zámku nevadí, když anglická a německá verze výpisu některé příspěvky nemá.
-26. Nově: měření návštěvnosti. Navrženo Cloudflare Web Analytics bez cookies, takže bez cookie lišty. Potvrdit, že zámek nepotřebuje Google Analytics.
+26. Měření návštěvnosti: VYŘEŠENO (rozhodnutí 10). Web návštěvnost neměří, Cloudflare Web Analytics ani jiná analytika se nepoužívají. Cookie lišta není potřeba.
 
 ---
 

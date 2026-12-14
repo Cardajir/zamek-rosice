@@ -13,7 +13,7 @@ const ROUTE_LABELS: Record<Exclude<RouteId, "siteMap">, Labels> = {
     en: "Admission and opening hours",
   },
   directions: { cs: "Kde nás najdete", en: "Getting here" },
-  news: { cs: "Aktuality", en: "News" },
+  news: { cs: "Aktuality a akce", en: "News and events" },
   gallery: { cs: "Fotogalerie", en: "Photo gallery" },
   galleryEvents: {
     cs: "Z akcí na zámku",

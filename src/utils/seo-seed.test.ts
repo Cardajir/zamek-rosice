@@ -91,7 +91,7 @@ test("the SEO seed is the copy the site already shows", () => {
   expectRoute("tours", "toursPageTitle", "metaTours");
   expectRoute("admission", "admissionTitle", "metaAdmission");
   expectRoute("directions", "directionsTitle", "metaDirections");
-  expectRoute("news", "news", "metaNews");
+  expectRoute("news", "newsPage", "metaNews");
   expectRoute("gallery", "galleryTitle", "metaGallery");
   expectRoute("galleryEvents", "galleryEvents", "metaGalleryEvents", (lang) => {
     const dictionary = ui(lang);

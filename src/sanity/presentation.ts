@@ -188,7 +188,7 @@ export const locations: Record<string, DocumentLocationResolverObject> = {
         locations: [
           detail(doc.title, routePath("news", lang, doc.slug), "Aktualita"),
           {
-            title: lang === "en" ? "Aktuality (en)" : "Aktuality",
+            title: lang === "en" ? "News and events" : "Aktuality a akce",
             href: routePath("news", lang),
           },
         ],

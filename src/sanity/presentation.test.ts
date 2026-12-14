@@ -49,7 +49,7 @@ test("news, tours and albums point at the pages that show them", () => {
     })?.locations,
     [
       { title: "Jarmark", href: "/aktuality/jarmark/" },
-      { title: "Aktuality", href: "/aktuality/" },
+      { title: "Aktuality a akce", href: "/aktuality/" },
     ],
   );
   assert.deepEqual(
@@ -60,7 +60,7 @@ test("news, tours and albums point at the pages that show them", () => {
     })?.locations,
     [
       { title: "Fair", href: "/en/news/fair/" },
-      { title: "Aktuality (en)", href: "/en/news/" },
+      { title: "News and events", href: "/en/news/" },
     ],
   );
 

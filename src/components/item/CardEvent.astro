@@ -20,11 +20,15 @@ interface Props {
   href: string;
   /** Button label. */
   buttonLabel: string;
-  /** Day and month of the event, as shown on the right. */
+  /** Day, or day range, of the event, as shown on the right. */
   date?: string;
-  /** Year of the event. */
+  /** Year of the event, or the two years it spans. */
   year?: string;
-  /** Machine-readable date for the `<time>` element. */
+  /** Clock time, including the end when the event has one. */
+  time?: string;
+  /** The whole line, shown on the highlighted card instead of the date column. */
+  when?: string;
+  /** Machine-readable start for the `<time>` element. */
   datetime?: string;
   /** Image source. */
   image?: string;
@@ -49,6 +53,8 @@ const {
   buttonLabel,
   date,
   year,
+  time,
+  when,
   datetime,
   image,
   imageAlt,
@@ -78,6 +84,9 @@ const featured = variant === "featured";
     </div>
     <div class="card-event_content">
       <p class="card-event_eyebrow text-style-main">{eyebrow}</p>
+      {when && featured && (
+        <p class="card-event_when text-style-main">{when}</p>
+      )}
       <Tag class="card-event_title text-style-h3">
         <a class="card-event_title_link link-underline" href={stegaAttr(href)}>
           {heading}
@@ -88,9 +97,15 @@ const featured = variant === "featured";
     </div>
     <div class="card-event_aside">
       {date && !featured && (
-        <time class="card-event_date" datetime={datetime}>
-          <span class="card-event_year text-style-small">{year}</span>
-          <span class="card-event_day text-style-h3">{date}</span>
+        <time
+          class:list={["card-event_date", date.includes("–") && "has-range"]}
+          datetime={datetime}
+        >
+          <span class="card-event_mark">
+            <span class="card-event_year text-style-small">{year}</span>
+            <span class="card-event_day text-style-h3">{date}</span>
+          </span>
+          {time && <span class="card-event_time text-style-small">{time}</span>}
         </time>
       )}
       <Button
@@ -271,20 +286,51 @@ const featured = variant === "featured";
       }
     }
 
-    /* Beside the eyebrow on a phone; above, in the large title size, from 48rem. */
+    /*
+     * Beside the eyebrow on a phone; above, in the large title size, from
+     * 48rem. The clock sits under the date on both, so a range can wrap.
+     */
     .card-event_date {
       grid-area: date;
+      display: flex;
+      flex-direction: column;
+      align-items: end;
+      gap: 0.35rem;
+      white-space: nowrap;
+
+      @media (width >= 48rem) {
+        gap: 0.5rem;
+        padding-top: 0.15rem;
+      }
+
+      &.has-range {
+        white-space: normal;
+        max-width: 9rem;
+
+        @media (width >= 48rem) {
+          max-width: 14rem;
+        }
+      }
+    }
+
+    .card-event_mark {
       display: flex;
       flex-direction: row-reverse;
       align-items: end;
       gap: 0.75rem;
-      white-space: nowrap;
 
       @media (width >= 48rem) {
         flex-direction: column;
         gap: clamp(1.25rem, 1.1176rem + 0.527vw, 1.75rem);
-        padding-top: 0.15rem;
       }
+    }
+
+    .card-event_time {
+      color: var(--muted-text);
+      font-size: var(--text-small);
+      font-weight: var(--primary-medium);
+      letter-spacing: var(--letter-spacing-wide);
+      line-height: 1.2;
     }
 
     .card-event_year {
@@ -305,6 +351,15 @@ const featured = variant === "featured";
 
       @media (width >= 48rem) {
         font-size: var(--h3);
+      }
+    }
+
+    .card-event_date.has-range .card-event_day {
+      font-size: 1.0625rem;
+      text-align: end;
+
+      @media (width >= 48rem) {
+        font-size: clamp(1.25rem, 1rem + 0.8vw, 1.75rem);
       }
     }
 
@@ -341,6 +396,7 @@ const featured = variant === "featured";
       grid-template-areas:
         "visual"
         "eyebrow"
+        "when"
         "title"
         "lead"
         "text"
@@ -361,6 +417,11 @@ const featured = variant === "featured";
 
       & .card-event_eyebrow {
         margin-top: 2.3125rem;
+      }
+
+      & .card-event_when {
+        grid-area: when;
+        margin: 1rem 0 0;
       }
 
       & .card-event_title {

@@ -9,6 +9,7 @@ import { pagePath } from "../i18n/pages.ts";
 import { ROUTES, alternates, routePath, type RouteId } from "../i18n/routes.ts";
 import type { Shell, SitemapDocuments } from "../sanity/queries.ts";
 import { stegaKey } from "../sanity/stega.ts";
+import { parseEventInstant } from "./news.ts";
 import type { Closure, OpeningDays, OpeningPeriod } from "./opening.ts";
 
 const normalize = (path: string) => `/${path.replace(/^\/+|\/+$/g, "")}`;
@@ -664,10 +665,7 @@ const PRAGUE_DAY = new Intl.DateTimeFormat("en-CA", {
   timeZone: "Europe/Prague",
 });
 
-/**
- * The calendar day of a moment in Prague. An event's time of day is written
- * in words beside it ("od 18 hodin"), so only the day is certain.
- */
+/** The calendar day of a moment in Europe/Prague, written `YYYY-MM-DD`. */
 export const pragueDay = (value: string): string =>
   PRAGUE_DAY.format(new Date(value));
 
@@ -732,8 +730,8 @@ export function eventNode({
     description,
     url,
     image: image && [image.src],
-    startDate: pragueDay(start),
-    endDate: end ? pragueDay(end) : undefined,
+    startDate: parseEventInstant(start)?.toISOString() ?? start,
+    endDate: end ? (parseEventInstant(end)?.toISOString() ?? end) : undefined,
     eventStatus:
       EVENT_STATUS[stegaKey(status) ?? "scheduled"] ?? EVENT_STATUS.scheduled,
     eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",

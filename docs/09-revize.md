@@ -19,7 +19,7 @@ Plán byl zkontrolován proti Figmě (soubor ZÁMEK ROSICE, stránka WEBDESIGN) 
 | 4 | `ticketList` a `openingPeriod` (jedna instance) odkazovaly na `tour` a `venue` (dokument na jazyk). Nebylo jasné, na kterou verzi; data by se zadávala třikrát. | Dokument na jazyk jen pro `page` a `post`. Ostatní typy mají lokalizovaná pole. | Rozhodnutí 6 |
 | 5 | `openingPeriod` neměl pravidlo přednosti při překryvu, zdroj svátků a začátky prohlídek byly text. | `kind`, přednost výjimky a kratšího rozsahu, svátky z kódu, `startRule` + `startTimes[]`. | Rozhodnutí 8 |
 | 6 | Úroveň přístupnosti byla vedena jako otázka. | WCAG 2.1 AA je zákonná povinnost; nálezy auditu jsou akceptační kritéria. | Rozhodnutí 9 |
-| 7 | U formuláře chybělo, čím se pošle e-mail; cookie lišta a analytika nebyly zmíněné. | E-mail z Workeru, Turnstile, analytika bez cookies, lišta není potřeba. | Rozhodnutí 10 |
+| 7 | U formuláře chybělo, čím se pošle e-mail; cookie lišta a analytika nebyly zmíněné. | E-mail z Workeru, Turnstile, žádné měření návštěvnosti, lišta není potřeba. | Rozhodnutí 10 |
 | 8 | Typ pro soubory se jmenoval `document`, což je v Sanity vyhrazený název. | Přejmenováno na `fileDocument`. | [02](02-sanity-model.md) |
 | 9 | Přesměrování přes soubor `_redirects`, u Workeru s vlastním renderem nejisté. | Mapa v kódu a middleware. | Rozhodnutí 10 |
 | 10 | „Kryt civilní obrany“ i „ochrany“. | Jednotně „obrany“. | Rozhodnutí 11 |
