@@ -201,7 +201,7 @@ test("opening hours take the widest hours of a period and drop covered ones", ()
   assert.equal(special[1].opens, "00:00");
 });
 
-test("an event gives its day in Prague, its state, and a price only when it is a number", () => {
+test("an event gives its start instant, its state, and a price only when it is a number", () => {
   const event = eventNode({
     url: "https://zamek-rosice.cz/aktuality/jarmark/",
     name: "Jarmark",
@@ -211,7 +211,7 @@ test("an event gives its day in Prague, its state, and a price only when it is a
     language: "cs-CZ",
     business,
   });
-  assert.equal(event.startDate, "2026-12-05");
+  assert.equal(event.startDate, "2026-12-04T23:30:00.000Z");
   assert.equal(event.eventStatus, "https://schema.org/EventCancelled");
   assert.deepEqual(event.offers, {
     "@type": "Offer",

@@ -80,8 +80,8 @@
             "_type": "seo",
             "metaTitle": {
               "_type": "localizedString",
-              "cs": "Aktuality",
-              "en": "News"
+              "cs": "Aktuality a akce",
+              "en": "News and events"
             },
             "metaDescription": {
               "_type": "localizedText",

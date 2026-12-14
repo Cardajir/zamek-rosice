@@ -14,6 +14,7 @@ import {
 } from "@/sanity/queries.ts";
 import { stegaKey } from "@/sanity/stega.ts";
 import { hoursTable } from "@/utils/hours.ts";
+import { eventHasEnded, formatEventWhen } from "@/utils/news.ts";
 import { pragueNow } from "@/utils/opening.ts";
 import { blocksToText, describe, pragueDay } from "@/utils/seo.ts";
 
@@ -33,7 +34,7 @@ const PAGES: { id: RouteId; title: (lang: Lang) => string }[] = [
   { id: "tours", title: (lang) => ui(lang).toursPageTitle },
   { id: "admission", title: (lang) => ui(lang).admissionTitle },
   { id: "directions", title: (lang) => ui(lang).directionsTitle },
-  { id: "news", title: (lang) => ui(lang).news },
+  { id: "news", title: (lang) => ui(lang).newsPage },
   { id: "gallery", title: (lang) => ui(lang).galleryTitle },
   { id: "galleryEvents", title: (lang) => ui(lang).galleryEvents },
   { id: "contact", title: (lang) => ui(lang).contactTitle },
@@ -220,21 +221,21 @@ export async function llmsText({ full }: { full: boolean }): Promise<string> {
   }
 
   /* ---- events */
+  const now = new Date();
   const upcoming = content.posts.filter(
     (post) =>
       stegaKey(post.kind) === "event" &&
       post.eventStart &&
-      pragueDay(post.eventEnd ?? post.eventStart) >= today,
+      !eventHasEnded(post, now),
   );
   if (upcoming.length > 0) {
     line("");
     line("## Upcoming events (in Czech)");
     line("");
     for (const post of upcoming) {
-      const start = post.eventStart && pragueDay(post.eventStart);
-      const end = post.eventEnd && pragueDay(post.eventEnd);
+      const when = formatEventWhen(post.eventStart, post.eventEnd, "cs");
       line(
-        `- ${start}${end && end !== start ? ` – ${end}` : ""}: [${post.seoTitle?.trim() || post.title}](${url(routePath("news", "cs", post.slug))})`,
+        `- ${when?.text ?? ""}: [${post.seoTitle?.trim() || post.title}](${url(routePath("news", "cs", post.slug))})`,
         (post.seoDescription?.trim() || post.perex) &&
           ` – ${plain(post.seoDescription?.trim() || post.perex)}`,
       );

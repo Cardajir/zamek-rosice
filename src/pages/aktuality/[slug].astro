@@ -2,17 +2,12 @@
 import Layout from "@/layouts/BaseLayout.astro";
 import Section from "@/components/wrapper/Section.astro";
 import NewsArticleMain from "@/components/content/NewsArticleMain.astro";
-import {
-  DEFAULT_LANG,
-  LANGS,
-  LANG_LOCALES,
-  SITE_TIME_ZONE,
-  type Lang,
-} from "@/consts.ts";
+import { DEFAULT_LANG, LANGS, LANG_LOCALES, type Lang } from "@/consts.ts";
 import { alternates, routePath } from "@/i18n/routes.ts";
 import { ui } from "@/i18n/ui.ts";
 import { getPost, shellFor } from "@/sanity/queries.ts";
 import { stegaKey } from "@/sanity/stega.ts";
+import { formatEventWhen } from "@/utils/news.ts";
 import {
   DEFAULT_SOCIAL_IMAGE,
   applySeo,
@@ -39,12 +34,6 @@ const slugs = Object.fromEntries(
 );
 const versions = alternates("news", { ...slugs, [lang]: post.slug });
 
-const date = new Intl.DateTimeFormat(LANG_LOCALES[lang], {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-  timeZone: SITE_TIME_ZONE,
-});
 const isEvent = stegaKey(post.kind) === "event";
 
 /* What search and sharing show: the poster's own SEO, or the perex and the poster. */
@@ -87,12 +76,9 @@ const schema =
         dateModified: post.updatedAt,
         language: LANG_LOCALES[lang],
       });
-const when = [
-  post.eventStart && date.format(new Date(post.eventStart)),
-  post.eventEnd && date.format(new Date(post.eventEnd)),
-]
-  .filter(Boolean)
-  .join(" – ");
+const when = isEvent
+  ? formatEventWhen(post.eventStart, post.eventEnd, lang)?.text
+  : undefined;
 const facts = isEvent
   ? [
       [t.eventWhen, [when, post.eventTimeNote].filter(Boolean).join(", ")],
@@ -111,7 +97,7 @@ const facts = isEvent
   image={seo.image}
   noindex={seo.noindex}
   alternates={versions}
-  breadcrumbs={[{ name: t.news, path: routePath("news", lang) }]}
+  breadcrumbs={[{ name: t.newsPage, path: routePath("news", lang) }]}
   schema={[schema]}
 >
   <!-- Poster, title and text -->

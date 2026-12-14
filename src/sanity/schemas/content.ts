@@ -229,14 +229,38 @@ export const post = defineType({
       name: "featured",
       title: "Zvýraznit nahoře",
       type: "boolean",
-      description: "Poloha „Last minute“ nad výpisem.",
+      description:
+        "Velký blok „Důležitá událost“ nad výpisem. V každém jazyce může být zvýrazněný jen jeden příspěvek. Proběhlá akce se na webu nezobrazí.",
       group: "content",
       initialValue: false,
+      validation: (rule) =>
+        rule.custom(async (value, context) => {
+          if (value !== true) return true;
+          const language = context.document?.language;
+          const rawId = context.document?._id;
+          if (typeof language !== "string" || typeof rawId !== "string")
+            return true;
+          const id = rawId.replace(/^drafts\./, "");
+          try {
+            const other = await context
+              .getClient({ apiVersion: "2026-11-01" })
+              .fetch<{ title?: string } | null>(
+                `*[_type == "post" && language == $language && featured == true && !(_id in path("drafts.**")) && _id != $id][0]{title}`,
+                { language, id },
+              );
+            if (!other) return true;
+            const title = other.title?.trim() || "bez názvu";
+            return `Zvýrazněná už je „${title}“. Nejdřív u ní zvýraznění vypněte.`;
+          } catch {
+            return "Zvýraznění se nepodařilo ověřit. Zkuste publikaci znovu.";
+          }
+        }),
     }),
     defineField({
       name: "eventStart",
       title: "Začátek akce",
       type: "datetime",
+      description: "Datum a čas začátku. Čas se na webu zobrazí u akce.",
       group: "event",
       hidden: ({ document }) => document?.kind !== "event",
       validation: (rule) =>
@@ -248,8 +272,9 @@ export const post = defineType({
       name: "eventEnd",
       title: "Konec akce",
       type: "datetime",
+      description:
+        "Datum a čas konce. Po tomto čase se akce na webu sama přesune do archivu (časové pásmo Evropa/Praha). Prázdné pole znamená, že akce končí o půlnoci dne začátku.",
       group: "event",
-      description: "Prázdné znamená jednodenní akci.",
       hidden: ({ document }) => document?.kind !== "event",
       validation: (rule) => rule.min(rule.valueOfField("eventStart")),
     }),

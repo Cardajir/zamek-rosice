@@ -694,7 +694,7 @@ const navigation: Doc = {
         "Events and venue hire",
       ),
       items: withKeys([
-        route("news", "Aktuality", "News"),
+        route("news", "Aktuality a akce", "News and events"),
         pageLink("page-svatby", "Svatby", "Weddings"),
         pageLink(
           "page-skolni-vylety",

@@ -1,7 +1,9 @@
 import { LANGS, type Lang } from "@/consts.ts";
 import { OPENING_2026 } from "@/data/opening-2026.ts";
 import { fallbackShell } from "@/data/shell.ts";
+import { ui } from "@/i18n/ui.ts";
 import { ROUTES, type RouteId } from "@/i18n/routes.ts";
+import { homePosts, splitPosts } from "@/utils/news.ts";
 import type { Closure, OpeningPeriod } from "@/utils/opening.ts";
 import type { StoredSeo } from "@/utils/seo.ts";
 import { query } from "./client.ts";
@@ -78,6 +80,8 @@ const POST = `{
   kind,
   perex,
   publishedAt,
+  "createdAt": _createdAt,
+  featured,
   eventStart,
   eventEnd,
   eventPrice,
@@ -105,6 +109,10 @@ export interface Post {
   kind: "news" | "event";
   perex?: string;
   publishedAt: string;
+  /** When the document was created. Sorts a news item that has no publication date. */
+  createdAt?: string;
+  /** Pinned above the listing. At most one published post per language. */
+  featured?: boolean;
   eventStart?: string;
   eventEnd?: string;
   eventPrice?: string;
@@ -153,6 +161,19 @@ export interface Shell {
 
 const links = (raw: RawLink[] | null | undefined, lang: Lang): NavLink[] =>
   (raw ?? []).flatMap((item) => resolveLink(item, lang) ?? []);
+
+/**
+ * The listing was renamed in code. A menu item that still says the old name
+ * shows the new one, so the published navigation does not have to be edited.
+ * Any other label, such as the footer's "Akce a pronájmy", is left as written.
+ */
+function listingTitle(items: NavLink[], lang: Lang): NavLink[] {
+  const previous = lang === "en" ? "News" : "Aktuality";
+  const title = ui(lang).newsPage;
+  return items.map((item) =>
+    stegaKey(item.label) === previous ? { ...item, label: title } : item,
+  );
+}
 
 /* ---------------------------------------------------------------- shell -- */
 
@@ -273,13 +294,13 @@ export async function getShell(lang: Lang): Promise<Shell> {
   const groups = (raw.navigation?.groups ?? [])
     .map((group) => ({
       label: group.label ?? "",
-      items: links(group.items, lang),
+      items: listingTitle(links(group.items, lang), lang),
     }))
     .filter((group) => group.label && group.items.length > 0);
-  const mainLinks = links(raw.navigation?.mainLinks, lang);
-  const topLinks = links(raw.navigation?.topLinks, lang);
+  const mainLinks = listingTitle(links(raw.navigation?.mainLinks, lang), lang);
+  const topLinks = listingTitle(links(raw.navigation?.topLinks, lang), lang);
   const footerColumns = (raw.navigation?.footerColumns ?? [])
-    .map((column) => links(column.items, lang))
+    .map((column) => listingTitle(links(column.items, lang), lang))
     .filter((column) => column.length > 0);
   const prices = (raw.prices ?? []).filter(
     (price): price is number => typeof price === "number",
@@ -376,8 +397,7 @@ interface RawHome {
     seo?: StoredSeo | null;
   } | null;
   tours?: TourCard[];
-  upcoming?: Post[];
-  latest?: Post[];
+  posts?: Post[];
 }
 
 const HOME = `{
@@ -404,25 +424,22 @@ const HOME = `{
     kind, duration, free,
     "image": images[0]${IMAGE}
   },
-  "upcoming": *[_type == "post" && language == $lang && kind == "event"
-      && coalesce(eventEnd, eventStart) >= $now] | order(eventStart asc)[0...4]${POST},
-  "latest": *[_type == "post" && language == $lang] | order(publishedAt desc)[0...4]${POST}
+  "posts": *[_type == "post" && language == $lang && defined(slug.current)]${POST}
 }`;
 
 /** The home page: its own texts, the tours it shows and the events list. */
 export async function getHome(lang: Lang): Promise<Home> {
-  const raw = await query<RawHome>(
-    HOME,
-    { lang, now: new Date().toISOString() },
-    {},
-  );
+  const raw = await query<RawHome>(HOME, { lang }, {});
   const home = raw.home ?? {};
 
-  /* Events still to come first, then the newest items, four in all. */
-  const seen = new Set<string>();
-  const posts = [...(raw.upcoming ?? []), ...(raw.latest ?? [])]
-    .filter((post) => !seen.has(post.slug) && Boolean(seen.add(post.slug)))
-    .slice(0, 4);
+  /* At most two news items, then upcoming events, four in all. */
+  const posts = homePosts(
+    (raw.posts ?? []).map((post) => ({
+      ...post,
+      image: post.image?.url ? post.image : undefined,
+    })),
+    new Date(),
+  );
 
   return {
     heading: home.heading,
@@ -527,36 +544,31 @@ export async function getPageSections(
 /* ---------------------------------------------------------------- news -- */
 
 export interface News {
-  /** The item an editor pinned above the list. */
+  /** The highlighted item, when it is still worth showing. */
   featured?: Post;
-  /** Events that have not ended yet, soonest first. */
+  /** News items only, newest first. They stay until an editor deletes them. */
+  news: Post[];
+  /** Events that have not ended, soonest first. */
   upcoming: Post[];
-  /** Everything else, newest first. */
-  archive: Post[];
+  /** Events that have ended, most recent first. No news. */
+  past: Post[];
 }
 
-const NEWS = `{
-  "featured": *[_type == "post" && language == $lang && featured == true]
-    | order(publishedAt desc)[0]${POST},
-  "upcoming": *[_type == "post" && language == $lang && kind == "event"
-      && coalesce(eventEnd, eventStart) >= $now] | order(eventStart asc)${POST},
-  "all": *[_type == "post" && language == $lang] | order(publishedAt desc)${POST}
-}`;
+const NEWS = `*[_type == "post" && language == $lang && defined(slug.current)]${POST}`;
 
-/** The news page: the pinned item, what is coming, and the archive. */
+/**
+ * The listing. Which list an item belongs to is decided here, at request
+ * time, in Europe/Prague — not by a stored flag.
+ */
 export async function getNews(lang: Lang): Promise<News> {
-  const raw = await query<{
-    featured?: Post | null;
-    upcoming?: Post[];
-    all?: Post[];
-  }>(NEWS, { lang, now: new Date().toISOString() }, {});
-  const upcoming = raw.upcoming ?? [];
-  const shown = new Set(upcoming.map((post) => post.slug));
-  return {
-    featured: raw.featured ?? undefined,
-    upcoming,
-    archive: (raw.all ?? []).filter((post) => !shown.has(post.slug)),
-  };
+  const posts = await query<Post[]>(NEWS, { lang }, []);
+  return splitPosts(
+    posts.map((post) => ({
+      ...post,
+      image: post.image?.url ? post.image : undefined,
+    })),
+    new Date(),
+  );
 }
 
 export interface PostDetail extends Post {

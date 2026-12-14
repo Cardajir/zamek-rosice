@@ -43,9 +43,10 @@ Souhrn rozhodnutí, která jsou hotová. Otevřené věci jsou v [07-otevrene-ot
 
 ## 5. Akce jsou aktuality s druhem „Akce“
 
-- **Typ `event` nevznikne.** Figma řeší akce uvnitř Aktualit (Nadcházející události, Archív již proběhlých akcí, Last minute) a na úvodu, samostatnou stránku nemá.
-- `post` má pole `kind` (`news` | `event`). Pro `event` jsou navíc pole `eventStart`, `eventEnd`, `eventTimeNote`, `eventPlace`, `eventPrice`, `eventTicketUrl`, `eventStatus`.
-- Výpis: nadcházející = `kind == "event"` a konec akce v budoucnu; archív = proběhlé akce; „Last minute“ = příznak `featured`.
+- **Typ `event` nevznikne.** Figma řeší akce uvnitř aktualit a na úvodu, samostatnou stránku nemá. Výpis se jmenuje „Aktuality a akce“ (en „News and events“), adresa zůstává `/aktuality` a `/en/news`.
+- `post` má pole `kind` (`news` | `event`). Pro `event` jsou navíc pole `eventStart` a `eventEnd` (obě `datetime`, tedy s časem), `eventTimeNote`, `eventPlace`, `eventPrice`, `eventTicketUrl`, `eventStatus`.
+- Výpis, v tomto pořadí: zvýrazněný blok „Důležitá událost“ (příznak `featured`, nejvýš jeden publikovaný příspěvek na jazyk), Aktuality (jen `kind == "news"`, nikdy se nearchivují, řazení podle `publishedAt`, jinak `_createdAt`, nejnovější první), Nadcházející akce (akce, jejichž konec ještě nenastal, nejdříve ta nejbližší), Archiv proběhlých akcí (jen akce po konci, naposledy skončené první). Konec se počítá při vykreslení v pásmu Evropa/Praha. Akce bez `eventEnd` končí o půlnoci dne začátku. Proběhlá zvýrazněná akce se ve zvýraznění neukáže.
+- Úvod míchá obojí: nejvýš dvě nejnovější aktuality, pak nadcházející akce, dohromady nejvýš čtyři. Nadpis sekce je „Aktuality a akce“.
 - JSON-LD: `Event` pro akce, `NewsArticle` pro aktuality.
 
 ## 6. Model překladů: dokument na jazyk jen pro `page` a `post`
@@ -87,7 +88,7 @@ Souhrn rozhodnutí, která jsou hotová. Otevřené věci jsou v [07-otevrene-ot
 ## 10. Formulář, cookies, přesměrování
 
 - **Kontaktní formulář:** endpoint ve Workeru, ochrana Cloudflare Turnstile a honeypot, odeslání e-mailu přes e-mailovou službu Cloudflare z Workeru; pokud nebude pro účet dostupná, přes Resend. Cílová adresa je v `siteSettings`. Endpoint `/api/contact` zatím odesílá přes Resend (stačí klíč a ověřená doména); vazba na e-mailovou službu Cloudflare se doplní, až bude účet.
-- **Cookies:** žádná analytika s cookies. Měření přes Cloudflare Web Analytics (bez cookies). Web používá jen nezbytné cookies (náhled Studia, Turnstile), **cookie lišta proto není potřeba**. Pokud zámek bude chtít Google Analytics nebo vložené YouTube, lišta přibude.
+- **Cookies a měření:** web neměří návštěvnost. Cloudflare Web Analytics ani jiná analytika se nepoužívají, do HTML se nevkládá měřicí skript. Návštěvníkům se nenastavují cookies, **cookie lišta proto není potřeba**. Náhled Studia nastaví cookie jen přihlášenému editorovi a kontaktní formulář chrání Cloudflare Turnstile. Pokud zámek bude chtít analytiku nebo vložené YouTube, lišta přibude.
 - **Přesměrování starých adres:** mapa v kódu (`src/redirects.ts`), vyřizuje ji middleware. Soubor `_redirects` se nepoužije.
 
 ## 11. Názvosloví

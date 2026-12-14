@@ -1,11 +1,12 @@
 ---
 import CardEvent from "@/components/item/CardEvent.astro";
 import Button from "@/components/Button.astro";
-import { DEFAULT_LANG, LANG_LOCALES, SITE_TIME_ZONE } from "@/consts.ts";
+import { DEFAULT_LANG } from "@/consts.ts";
 import { routePath } from "@/i18n/routes.ts";
 import { ui } from "@/i18n/ui.ts";
 import type { Post } from "@/sanity/queries.ts";
 import { stegaKey } from "@/sanity/stega.ts";
+import { formatEventWhen } from "@/utils/news.ts";
 
 interface Props {
   /** Set to `false` to omit the component. */
@@ -41,28 +42,11 @@ const {
 
 const lang = Astro.locals.lang ?? DEFAULT_LANG;
 const t = ui(lang);
-const locale = LANG_LOCALES[lang];
 
-const dayMonth = new Intl.DateTimeFormat(locale, {
-  day: "numeric",
-  month: "long",
-  timeZone: SITE_TIME_ZONE,
-});
-const yearOnly = new Intl.DateTimeFormat(locale, {
-  year: "numeric",
-  timeZone: SITE_TIME_ZONE,
-});
-
-const when = (post: Post) => {
-  const value = stegaKey(post.kind) === "event" ? post.eventStart : undefined;
-  if (!value) return {};
-  const date = new Date(value);
-  return {
-    date: dayMonth.format(date),
-    year: yearOnly.format(date),
-    datetime: value,
-  };
-};
+const schedule = (post: Post) =>
+  stegaKey(post.kind) === "event"
+    ? formatEventWhen(post.eventStart, post.eventEnd, lang)
+    : undefined;
 
 const hiddenCount = pageSize ? Math.max(posts.length - pageSize, 0) : 0;
 ---
@@ -74,25 +58,32 @@ const hiddenCount = pageSize ? Math.max(posts.length - pageSize, 0) : 0;
   >
     {heading && <h2 class="events_heading text-style-h5">{heading}</h2>}
     <ul class="events_list">
-      {posts.map((post, index) => (
-        <li hidden={pageSize !== undefined && index >= pageSize}>
-          <CardEvent
-            eyebrow={stegaKey(post.kind) === "event" ? t.event : t.news}
-            heading={post.title}
-            headingTag={headingTag}
-            lead={post.eventPrice}
-            text={post.perex}
-            href={routePath("news", lang, post.slug)}
-            buttonLabel={t.readMore}
-            image={post.image?.url}
-            imageAlt={post.image?.alt}
-            imageWidth={post.image?.width}
-            imageHeight={post.image?.height}
-            variant={variant}
-            {...when(post)}
-          />
-        </li>
-      ))}
+      {posts.map((post, index) => {
+        const when = schedule(post);
+        return (
+          <li hidden={pageSize !== undefined && index >= pageSize}>
+            <CardEvent
+              eyebrow={stegaKey(post.kind) === "event" ? t.event : t.news}
+              heading={post.title}
+              headingTag={headingTag}
+              lead={post.eventPrice}
+              text={post.perex}
+              href={routePath("news", lang, post.slug)}
+              buttonLabel={t.readMore}
+              image={post.image?.url}
+              imageAlt={post.image?.alt}
+              imageWidth={post.image?.width}
+              imageHeight={post.image?.height}
+              variant={variant}
+              date={when?.day}
+              year={when?.year}
+              time={when?.time}
+              datetime={when?.datetime}
+              when={variant === "featured" ? when?.text : undefined}
+            />
+          </li>
+        );
+      })}
     </ul>
     {hiddenCount > 0 && (
       <div class="events_more">
