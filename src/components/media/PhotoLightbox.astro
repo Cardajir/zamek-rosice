@@ -1,0 +1,353 @@
+---
+import Icon from "@/components/media/Icon.astro";
+import arrow from "@/assets/icons/arrow-full.svg";
+import { DEFAULT_LANG } from "@/consts.ts";
+import { ui } from "@/i18n/ui.ts";
+
+/*
+ * The photograph viewer the galleries open. Anything inside `.photo-viewer`
+ * with `[data-gallery-open]` uses it: one picture, as on a news item, or a
+ * run of them. The link's address is the large file, so it still opens
+ * without JavaScript.
+ */
+
+const t = ui(Astro.locals.lang ?? DEFAULT_LANG);
+---
+
+<dialog class="gallery_viewer" aria-label={t.photoViewer}>
+  <button
+    class="gallery_close"
+    type="button"
+    aria-label={t.closeViewer}
+    data-gallery-close
+  >
+    <svg
+      class="gallery_close-mark"
+      viewBox="0 0 14 14"
+      width="14"
+      height="14"
+      aria-hidden="true"
+    >
+      <path
+        d="M1.4 14 0 12.6 5.6 7 0 1.4 1.4 0 7 5.6 12.6 0 14 1.4 8.4 7l5.6 5.6-1.4 1.4L7 8.4 1.4 14Z"
+        fill="currentColor"
+      ></path>
+    </svg>
+  </button>
+  <button
+    class="gallery_step is-back"
+    type="button"
+    aria-label={t.previousPhoto}
+    data-gallery-step="-1"
+  >
+    <span class="gallery_step-mark">
+      <Icon src={arrow} variant="small" />
+    </span>
+  </button>
+  <button
+    class="gallery_step is-forward"
+    type="button"
+    aria-label={t.nextPhoto}
+    data-gallery-step="1"
+  >
+    <span class="gallery_step-mark">
+      <Icon src={arrow} variant="small" />
+    </span>
+  </button>
+  <figure class="gallery_stage">
+    <div class="gallery_frame">
+      <img
+        class="gallery_photo"
+        alt=""
+        sizes="(width >= 48rem) min(83rem, 100vw - 15rem), 100vw"
+        decoding="async"
+      />
+    </div>
+    <figcaption class="gallery_caption">
+      <span class="gallery_count" aria-live="polite"></span>
+      <span class="gallery_text"></span>
+    </figcaption>
+  </figure>
+</dialog>
+
+<script>
+  for (const gallery of document.querySelectorAll<HTMLElement>(
+    ".photo-viewer",
+  )) {
+    const viewer = gallery.querySelector<HTMLDialogElement>(".gallery_viewer");
+    const photo = gallery.querySelector<HTMLImageElement>(".gallery_photo");
+    const count = gallery.querySelector<HTMLElement>(".gallery_count");
+    const text = gallery.querySelector<HTMLElement>(".gallery_text");
+    const links = [
+      ...gallery.querySelectorAll<HTMLAnchorElement>("[data-gallery-open]"),
+    ];
+    if (!viewer || !photo || !count || !text || links.length === 0) continue;
+
+    /* One photograph has nothing to page through. */
+    if (links.length < 2) {
+      for (const step of gallery.querySelectorAll<HTMLElement>(
+        "[data-gallery-step]",
+      )) {
+        step.hidden = true;
+      }
+      count.hidden = true;
+    }
+
+    let current = 0;
+
+    /* The next photograph is fetched while the visitor looks at this one. */
+    const preload = (index: number) => {
+      const link = links[(index + links.length) % links.length];
+      if (!link) return;
+      const next = new Image();
+      next.sizes = photo.sizes;
+      next.srcset = link.dataset.srcset ?? "";
+      next.src = link.href;
+    };
+
+    const show = (index: number, step = 1) => {
+      current = (index + links.length) % links.length;
+      const link = links[current];
+      if (!link) return;
+      photo.srcset = link.dataset.srcset ?? "";
+      photo.src = link.href;
+      photo.alt = link.dataset.alt ?? "";
+      count.textContent = `${current + 1}/${links.length}`;
+      text.textContent = link.dataset.note ?? "";
+      preload(current + step);
+    };
+
+    for (const [index, link] of links.entries()) {
+      link.addEventListener("click", (event) => {
+        /* A click meant for a new tab or window is left to the browser. */
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+          return;
+        }
+        event.preventDefault();
+        show(index);
+        viewer.showModal();
+      });
+    }
+
+    /* Only a press that starts and ends on the dark surround closes it. */
+    let fromBackdrop = false;
+    viewer.addEventListener("pointerdown", (event) => {
+      fromBackdrop = event.target === viewer;
+    });
+
+    viewer.addEventListener("click", (event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const step = target.closest<HTMLElement>("[data-gallery-step]");
+      if (step) {
+        const by = Number(step.dataset.galleryStep);
+        show(current + by, by);
+      } else if (target.closest("[data-gallery-close]")) viewer.close();
+      else if (fromBackdrop && target === viewer) viewer.close();
+      fromBackdrop = false;
+    });
+
+    viewer.addEventListener("keydown", (event) => {
+      if (links.length < 2) return;
+      if (event.key === "ArrowLeft") show(current - 1, -1);
+      else if (event.key === "ArrowRight") show(current + 1);
+    });
+
+    /* A swipe across the photograph turns the page. */
+    let startX: number | undefined;
+    photo.addEventListener("pointerdown", (event) => {
+      startX = event.pointerType === "touch" ? event.clientX : undefined;
+    });
+    photo.addEventListener("pointerup", (event) => {
+      if (startX === undefined || links.length < 2) return;
+      const moved = event.clientX - startX;
+      startX = undefined;
+      if (Math.abs(moved) > 40) {
+        const by = moved < 0 ? 1 : -1;
+        show(current + by, by);
+      }
+    });
+
+    /* Focus goes back to the photograph the visitor was last looking at. */
+    viewer.addEventListener("close", () => {
+      photo.removeAttribute("srcset");
+      photo.removeAttribute("src");
+      links[current]?.focus();
+    });
+  }
+</script>
+
+<style is:global>
+  @layer components {
+    html:has(.gallery_viewer[open]) {
+      overflow: hidden;
+    }
+
+    /*
+     * The viewer dims the page to a quarter. On a phone the site's bar stays
+     * clear above it, as in the design; tapping it or the dark surround closes.
+     * Esc closes it too: that is what a modal dialog does.
+     */
+    .gallery_viewer {
+      /* Room for the cross above the photograph on a phone. */
+      --_top: 2.75rem;
+      --_bottom: 6.1875rem;
+      --_side: var(--site-gutter);
+      --_bar: var(--nav-height, 5.25rem);
+
+      inset: var(--_bar) 0 0;
+      width: 100%;
+      max-width: none;
+      height: auto;
+      max-height: none;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      overflow: hidden;
+      background: transparent;
+      color: #fff;
+
+      &::backdrop {
+        background: linear-gradient(
+          transparent var(--nav-height, 5.25rem),
+          rgb(0 0 0 / 0.75) var(--nav-height, 5.25rem)
+        );
+      }
+
+      @media (width >= 48rem) {
+        --_top: 2.875rem;
+        --_bottom: 7.6875rem;
+        --_side: max(7.5rem, (100% - 83rem) / 2);
+        --_bar: 0rem;
+
+        &::backdrop {
+          background: rgb(0 0 0 / 0.75);
+        }
+      }
+    }
+
+    .gallery_stage {
+      position: absolute;
+      inset: 0;
+      margin: 0;
+      pointer-events: none;
+    }
+
+    /*
+     * The photograph, whole, as large as the space between the controls
+     * allows. A flex box, not a grid: a grid's auto row grows with a tall
+     * photograph, so its height limit never held and portraits ran off the
+     * screen; here it is measured against the frame's own fixed height.
+     */
+    .gallery_frame {
+      position: absolute;
+      inset: var(--_top) var(--_side) var(--_bottom);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .gallery_photo {
+      flex: none;
+      width: auto;
+      height: auto;
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      pointer-events: auto;
+      user-select: none;
+      touch-action: pan-y;
+    }
+
+    /*
+     * The count and the description, bottom left: stacked on a phone, side by
+     * side from a tablet, the description on the page's own left edge.
+     */
+    .gallery_caption {
+      position: absolute;
+      inset: auto 7.5rem 1.6875rem var(--site-gutter);
+      display: grid;
+      gap: 0.5rem;
+      font-size: clamp(0.75rem, 0.6506rem + 0.3953vw, 1.125rem);
+      font-weight: var(--primary-semibold);
+      line-height: 1.2;
+      letter-spacing: var(--letter-spacing-snug);
+      white-space: pre-line;
+      @media (width >= 48rem) {
+        inset: auto var(--_side) 2.25rem 2.1875rem;
+        grid-template-columns: 6.375rem minmax(0, 1fr);
+        align-items: end;
+        gap: 0;
+      }
+    }
+
+    .gallery_text:empty {
+      display: none;
+    }
+
+    .gallery_close,
+    .gallery_step {
+      position: absolute;
+      z-index: 1;
+      display: grid;
+      place-items: center;
+      padding: 0.625rem;
+      border: 0;
+      background: none;
+      color: inherit;
+      cursor: pointer;
+    }
+
+    /* `display: grid` above would otherwise beat the hidden attribute. */
+    .gallery_step[hidden],
+    .gallery_count[hidden] {
+      display: none;
+    }
+
+    /* A cross, top right, above the photograph. */
+    .gallery_close {
+      inset: 0.375rem 0.375rem auto auto;
+      @media (width >= 48rem) {
+        inset: 2.5625rem 2.375rem auto auto;
+      }
+    }
+
+    .gallery_close-mark {
+      display: block;
+      width: 0.875rem;
+      height: auto;
+    }
+
+    /* 25px arrows bottom right on a phone, 40px at the sides at 1920. */
+    .gallery_step {
+      inset: auto 0.375rem 0.9375rem auto;
+      &.is-back {
+        inset-inline-end: 3.1875rem;
+      }
+      @media (width >= 48rem) {
+        inset: 50% auto auto 1.5625rem;
+        translate: 0 -50%;
+        &.is-forward {
+          inset-inline: auto 2.25rem;
+        }
+      }
+      &.is-back {
+        @media (width >= 48rem) {
+          inset-inline-end: auto;
+        }
+      }
+    }
+
+    .gallery_step-mark {
+      display: flex;
+      font-size: 1.5625rem;
+      @media (width >= 48rem) {
+        font-size: 2.5rem;
+      }
+
+      .is-back > & {
+        rotate: 180deg;
+      }
+    }
+  }
+</style>

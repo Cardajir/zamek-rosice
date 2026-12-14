@@ -1,10 +1,15 @@
 ---
 import Button from "@/components/Button.astro";
 import ButtonWrapper from "@/components/wrapper/ButtonWrapper.astro";
+import PhotoLightbox from "@/components/media/PhotoLightbox.astro";
 import SanityImg from "@/components/media/SanityImg.astro";
 import RichText from "@/components/typography/RichText.astro";
 import PortableText from "@/components/utility/PortableText.astro";
+import { DEFAULT_LANG } from "@/consts.ts";
+import { ui } from "@/i18n/ui.ts";
 import type { Image } from "@/sanity/queries.ts";
+import { stegaAttr } from "@/sanity/stega.ts";
+import { sized } from "@/utils/image.ts";
 
 interface Props {
   /** Set to `false` to omit the component. */
@@ -46,6 +51,19 @@ const {
 } = Astro.props;
 
 const hasBody = Boolean(body?.length);
+const t = ui(Astro.locals.lang ?? DEFAULT_LANG);
+
+/* The same large file the galleries open, not the column's own crop. */
+const FULL_WIDTHS = [800, 1200, 1600, 2400];
+const source = image?.url ? image : undefined;
+const alt = stegaAttr(source?.alt || source?.caption || heading) ?? "";
+const fullSet = source
+  ? FULL_WIDTHS.filter(
+      (width, index) => index === 0 || width <= (source.width || Infinity),
+    )
+      .map((width) => `${sized(source.url, width)} ${width}w`)
+      .join(", ")
+  : "";
 ---
 
 {render && heading && (
@@ -56,15 +74,32 @@ const hasBody = Boolean(body?.length);
       </Button>
     </div>
     <div class="news-article_layout">
-      <div class:list={["news-article_visual", !image && "is-empty"]}>
-        {image && (
-          <SanityImg
-            image={image}
-            sizes="(width >= 48rem) 25vw, 100vw"
-            maxWidth={1400}
-            loading="eager"
-          />
+      <div
+        class:list={[
+          "news-article_visual",
+          source && "photo-viewer",
+          !image && "is-empty",
+        ]}
+      >
+        {source && fullSet && (
+          <a
+            class="news-article_zoom"
+            href={sized(source.url, 2400)}
+            aria-label={`${t.enlargePhoto}: ${alt}`}
+            data-gallery-open="0"
+            data-srcset={fullSet}
+            data-alt={alt}
+            data-note={source.caption ?? ""}
+          >
+            <SanityImg
+              image={source}
+              sizes="(width >= 48rem) 25vw, 100vw"
+              maxWidth={1400}
+              loading="eager"
+            />
+          </a>
         )}
+        {source && <PhotoLightbox />}
       </div>
       <div class="news-article_content">
         {eyebrow && (
@@ -157,7 +192,7 @@ const hasBody = Boolean(body?.length);
     .news-article_visual {
       grid-area: visual;
 
-      & > .image {
+      & .image {
         display: block;
         width: 100%;
       }
@@ -168,6 +203,16 @@ const hasBody = Boolean(body?.length);
         @media (width >= 48rem) {
           display: block;
         }
+      }
+    }
+
+    .news-article_zoom {
+      display: block;
+      cursor: zoom-in;
+
+      &:focus-visible {
+        outline: 2px solid var(--text);
+        outline-offset: 3px;
       }
     }
 
